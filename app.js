@@ -1,4 +1,3 @@
-
 /* =========================================
    JANJUA TIKTOK SHOP
    Main Application
@@ -14,7 +13,7 @@ ShopApp.db = null;
 ShopApp.auth = null;
 ShopApp.storage = null;
 
-// Firebase تیار ہونے کا انتظار
+// Firebase initialization
 ShopApp.initFirebase = async function () {
   try {
     await ShopApp.ready;
@@ -62,7 +61,7 @@ ShopApp.getSettings = async function () {
 
   try {
     const doc = await ShopApp.db
-      .collection("shopSettings")
+      .collection("tiktokShopSettings")
       .doc("main")
       .get();
 
@@ -111,7 +110,9 @@ ShopApp.applySettings = function (settings) {
 
 // شاپ سیٹنگز لوڈ
 ShopApp.loadSettings = async function () {
-  await ShopApp.initFirebase();
+  const connected = await ShopApp.initFirebase();
+
+  if (!connected) return {};
 
   const settings = await ShopApp.getSettings();
   ShopApp.applySettings(settings);
@@ -152,13 +153,13 @@ window.showCategory = function (category) {
 
 // پروڈکٹ کی معلومات
 ShopApp.getProduct = async function (productId) {
-  await ShopApp.initFirebase();
+  const connected = await ShopApp.initFirebase();
 
-  if (!ShopApp.db || !productId) return null;
+  if (!connected || !ShopApp.db || !productId) return null;
 
   try {
     const doc = await ShopApp.db
-      .collection("products")
+      .collection("tiktokProducts")
       .doc(productId)
       .get();
 

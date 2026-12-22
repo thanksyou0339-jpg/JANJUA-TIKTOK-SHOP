@@ -1,1 +1,77 @@
 
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071629">
+
+  <title>تمام پروڈکٹس</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header class="main-header">
+  <div class="brand">
+    <h2 id="shopTitle">آپ کی آن لائن شاپ</h2>
+    <p id="shopTagline">آپ کی پسند، آپ کی شاپ</p>
+  </div>
+
+  <a href="index.html" class="admin-link">ہوم پیج</a>
+</header>
+
+<main>
+
+  <section class="welcome-section">
+    <h1>ہماری تمام پروڈکٹس</h1>
+    <p>اپنی پسند کی پروڈکٹ تلاش کریں اور آرڈر کریں۔</p>
+  </section>
+
+  <section class="search-section">
+    <input
+      type="search"
+      id="productSearch"
+      placeholder="پروڈکٹ تلاش کریں..."
+    >
+  </section>
+
+  <section class="category-section">
+    <h3>کیٹیگری منتخب کریں</h3>
+
+    <div class="category-list">
+      <button onclick="showCategory('all')">تمام</button>
+      <button onclick="showCategory('electronics')">الیکٹرانکس</button>
+      <button onclick="showCategory('fashion')">فیشن</button>
+      <button onclick="showCategory('home')">گھریلو سامان</button>
+      <button onclick="showCategory('other')">دیگر</button>
+    </div>
+  </section>
+
+  <section class="products-section">
+    <div class="section-heading">
+      <h3>دستیاب پروڈکٹس</h3>
+    </div>
+
+    <div id="allProducts" class="products-grid">
+      <div class="loading-message">پروڈکٹس لوڈ ہو رہی ہیں...</div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="main-footer">
+  <h3 id="footerShopTitle">آپ کی آن لائن شاپ</h3>
+  <a href="index.html">واپس ہوم پیج</a>
+  <p>© 2026 All Rights Reserved</p>
+</footer>
+
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
+<script src="products.js"></script>
+
+</body>
+</html>
+

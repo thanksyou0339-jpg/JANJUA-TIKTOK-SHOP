@@ -1,8 +1,10 @@
 
-document.addEventListener("DOMContentLoaded", function () {
-  const auth = window.firebaseAuth;
-  const db = window.firebaseDB;
-  const storage = window.firebaseStorage;
+/* =========================================
+   JANJUA TIKTOK SHOP
+   Admin Music Management
+========================================= */
+
+document.addEventListener("DOMContentLoaded", async function () {
 
   const form = document.getElementById("musicUploadForm");
   const nameInput = document.getElementById("musicName");
@@ -12,6 +14,10 @@ document.addEventListener("DOMContentLoaded", function () {
   const musicList = document.getElementById("musicList");
   const preview = document.getElementById("musicPreview");
 
+  let auth = null;
+  let db = null;
+  let storage = null;
+
   function showMessage(text, error = false) {
     if (message) {
       message.textContent = text;
@@ -19,7 +25,9 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
+  // میوزک کارڈ
   function createMusicCard(music) {
+
     const card = document.createElement("div");
     card.className = "music-card";
 
@@ -28,7 +36,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const audio = document.createElement("audio");
     audio.controls = true;
-    audio.src = music.fileUrl;
+    audio.src = music.fileUrl || "";
     audio.preload = "none";
 
     const status = document.createElement("p");
@@ -36,30 +44,50 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const toggleButton = document.createElement("button");
     toggleButton.type = "button";
-    toggleButton.textContent = music.active
-      ? "غیر فعال کریں"
-      : "فعال کریں";
+
+    function updateButton() {
+      toggleButton.textContent = music.active
+        ? "غیر فعال کریں"
+        : "فعال کریں";
+
+      status.textContent = music.active ? "فعال" : "غیر فعال";
+    }
+
+    updateButton();
 
     toggleButton.addEventListener("click", async function () {
+
       try {
+
         toggleButton.disabled = true;
 
-        await db.collection("music").doc(music.id).update({
-          active: !music.active
-        });
+        const newStatus = !music.active;
 
-        music.active = !music.active;
-        status.textContent = music.active ? "فعال" : "غیر فعال";
-        toggleButton.textContent = music.active
-          ? "غیر فعال کریں"
-          : "فعال کریں";
+        await db.collection("music")
+          .doc(music.id)
+          .update({
+            active: newStatus
+          });
+
+        music.active = newStatus;
+
+        updateButton();
 
         showMessage("میوزک کا اسٹیٹس تبدیل ہوگیا۔");
+
       } catch (error) {
-        console.error(error);
-        showMessage("اسٹیٹس تبدیل نہیں ہوسکا۔", true);
+
+        console.error("Music status error:", error);
+
+        showMessage(
+          "میوزک کا اسٹیٹس تبدیل نہیں ہوسکا۔",
+          true
+        );
+
       } finally {
+
         toggleButton.disabled = false;
+
       }
     });
 
@@ -71,76 +99,127 @@ document.addEventListener("DOMContentLoaded", function () {
     return card;
   }
 
+  // تمام میوزک لوڈ کریں
   async function loadMusic() {
+
     if (!musicList) return;
 
     musicList.textContent = "میوزک لوڈ ہو رہا ہے...";
 
     try {
-      const snapshot = await db.collection("music").get();
+
+      const snapshot = await db
+        .collection("music")
+        .get();
 
       musicList.innerHTML = "";
 
       if (snapshot.empty) {
-        musicList.textContent = "ابھی کوئی میوزک اپ لوڈ نہیں ہوا۔";
+        musicList.textContent =
+          "ابھی کوئی میوزک اپ لوڈ نہیں ہوا۔";
         return;
       }
 
-      snapshot.docs.forEach(doc => {
-        const music = {
-          id: doc.id,
-          ...doc.data()
-        };
+      const tracks = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
 
+      tracks.sort((a, b) => {
+        const dateA = a.createdAt?.toDate
+          ? a.createdAt.toDate().getTime()
+          : 0;
+
+        const dateB = b.createdAt?.toDate
+          ? b.createdAt.toDate().getTime()
+          : 0;
+
+        return dateB - dateA;
+      });
+
+      tracks.forEach(music => {
         musicList.appendChild(createMusicCard(music));
       });
+
     } catch (error) {
-      console.error(error);
-      musicList.textContent = "میوزک لوڈ نہیں ہوسکا۔";
+
+      console.error("Music loading error:", error);
+
+      musicList.textContent =
+        "میوزک لوڈ نہیں ہوسکا۔ Firebase Rules چیک کریں۔";
+
     }
   }
 
+  // MP3 اپلوڈ
   async function uploadMusic(event) {
+
     event.preventDefault();
 
-    const userName = nameInput.value.trim();
+    const musicName = nameInput.value.trim();
     const file = fileInput.files[0];
 
-    if (!userName || !file) {
-      showMessage("میوزک کا نام اور MP3 فائل منتخب کریں۔", true);
+    if (!musicName || !file) {
+      showMessage(
+        "میوزک کا نام اور MP3 فائل منتخب کریں۔",
+        true
+      );
       return;
     }
 
-    if (!file.type.startsWith("audio/")) {
-      showMessage("براہ کرم آڈیو فائل منتخب کریں۔", true);
+    const isMP3 =
+      file.type === "audio/mpeg" ||
+      /\.mp3$/i.test(file.name);
+
+    if (!isMP3) {
+      showMessage("صرف MP3 فائل اپلوڈ کریں۔", true);
       return;
     }
 
     if (file.size > 15 * 1024 * 1024) {
-      showMessage("فائل 15 MB سے چھوٹی ہونی چاہیے۔", true);
+      showMessage(
+        "فائل 15 MB سے چھوٹی ہونی چاہیے۔",
+        true
+      );
       return;
     }
 
     try {
-      uploadButton.disabled = true;
-      showMessage("میوزک اپ لوڈ ہو رہا ہے...");
 
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      uploadButton.disabled = true;
+      uploadButton.textContent = "اپلوڈ ہو رہا ہے...";
+
+      showMessage("میوزک اپلوڈ ہو رہا ہے...");
+
+      const safeName = file.name.replace(
+        /[^a-zA-Z0-9._-]/g,
+        "_"
+      );
+
       const filePath =
         "shop-music/" + Date.now() + "_" + safeName;
 
-      const fileRef = storage.ref().child(filePath);
+      const fileRef = storage
+        .ref()
+        .child(filePath);
 
-      await fileRef.put(file);
+      await fileRef.put(file, {
+        contentType: "audio/mpeg"
+      });
 
-      const fileUrl = await fileRef.getDownloadURL();
+      const fileUrl =
+        await fileRef.getDownloadURL();
 
       await db.collection("music").add({
-        name: userName,
+
+        name: musicName,
         fileUrl: fileUrl,
         filePath: filePath,
         active: true,
-        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+
+        createdAt:
+          firebase.firestore.FieldValue.serverTimestamp()
+
       });
 
       form.reset();
@@ -151,54 +230,133 @@ document.addEventListener("DOMContentLoaded", function () {
         preview.load();
       }
 
-      showMessage("میوزک کامیابی سے اپ لوڈ ہوگیا۔");
+      showMessage("میوزک کامیابی سے اپلوڈ ہوگیا۔");
+
       await loadMusic();
 
     } catch (error) {
-      console.error(error);
-      showMessage("اپ لوڈ ناکام ہوگیا۔ Firebase Storage Rules چیک کریں۔", true);
+
+      console.error("Music upload error:", error);
+
+      showMessage(
+        "اپلوڈ ناکام ہوگیا۔ Firebase Storage Rules چیک کریں۔",
+        true
+      );
+
     } finally {
+
       uploadButton.disabled = false;
+      uploadButton.textContent = "میوزک اپلوڈ کریں";
+
     }
   }
 
-  if (!auth || !db || !storage) {
-    showMessage("Firebase کنکشن دستیاب نہیں۔", true);
-    return;
-  }
+  // Firebase کنکشن
+  try {
 
-  auth.onAuthStateChanged(async function (user) {
-    if (!user) {
-      window.location.href = "admin-login.html";
+    if (window.ShopApp?.initFirebase) {
+      await window.ShopApp.initFirebase();
+    } else {
+      await window.firebaseReady;
+    }
+
+    auth = window.firebaseAuth;
+    db = window.firebaseDB;
+    storage = window.firebaseStorage;
+
+    if (!auth || !db || !storage) {
+      showMessage("Firebase کنکشن دستیاب نہیں۔", true);
       return;
     }
 
-    try {
-      const adminDoc = await db.collection("admins")
-        .doc(user.uid).get();
+    // ایڈمن کی تصدیق
+    auth.onAuthStateChanged(async function (user) {
 
-      if (!adminDoc.exists || adminDoc.data().active !== true) {
-        await auth.signOut();
-        window.location.href = "admin-login.html";
+      if (!user) {
+        window.location.replace("admin-login.html");
         return;
       }
 
-      await loadMusic();
+      try {
 
-    } catch (error) {
-      console.error(error);
-      showMessage("ایڈمن کی تصدیق نہیں ہوسکی۔", true);
-    }
-  });
+        const adminDoc = await db
+          .collection("admins")
+          .doc(user.uid)
+          .get();
 
-  form?.addEventListener("submit", uploadMusic);
+        if (
+          !adminDoc.exists ||
+          adminDoc.data().active !== true
+        ) {
 
-  fileInput?.addEventListener("change", function () {
-    const file = fileInput.files[0];
+          await auth.signOut();
 
-    if (file && preview) {
-      preview.src = URL.createObjectURL(file);
-    }
-  });
+          window.location.replace("admin-login.html");
+          return;
+        }
+
+        await loadMusic();
+
+      } catch (error) {
+
+        console.error("Admin verification error:", error);
+
+        showMessage(
+          "ایڈمن کی تصدیق نہیں ہوسکی۔",
+          true
+        );
+
+      }
+    });
+
+    form?.addEventListener("submit", uploadMusic);
+
+    // اپلوڈ سے پہلے میوزک سنیں
+    fileInput?.addEventListener("change", function () {
+
+      const file = fileInput.files[0];
+
+      if (!file || !preview) return;
+
+      if (
+        file.type !== "audio/mpeg" &&
+        !/\.mp3$/i.test(file.name)
+      ) {
+        showMessage("صرف MP3 فائل منتخب کریں۔", true);
+        fileInput.value = "";
+        preview.pause();
+        preview.removeAttribute("src");
+        preview.load();
+        return;
+      }
+
+      preview.pause();
+
+      if (preview.dataset.objectUrl) {
+        URL.revokeObjectURL(preview.dataset.objectUrl);
+      }
+
+      const objectUrl = URL.createObjectURL(file);
+
+      preview.dataset.objectUrl = objectUrl;
+      preview.src = objectUrl;
+      preview.load();
+
+      showMessage("میوزک پری ویو کے لیے تیار ہے۔");
+
+    });
+
+  } catch (error) {
+
+    console.error("Firebase initialization error:", error);
+
+    showMessage(
+      "Firebase کنکشن قائم نہیں ہوسکا۔",
+      true
+    );
+
+  }
+
 });
 
+console.log("Admin Music Management Ready");

@@ -11,7 +11,6 @@ ShopApp.ready = window.firebaseReady || Promise.resolve();
 
 ShopApp.db = null;
 ShopApp.auth = null;
-ShopApp.storage = null;
 
 // Firebase initialization
 ShopApp.initFirebase = async function () {
@@ -20,9 +19,8 @@ ShopApp.initFirebase = async function () {
 
     ShopApp.db = window.firebaseDB;
     ShopApp.auth = window.firebaseAuth;
-    ShopApp.storage = window.firebaseStorage;
 
-    if (!ShopApp.db || !ShopApp.auth || !ShopApp.storage) {
+    if (!ShopApp.db || !ShopApp.auth) {
       throw new Error("Firebase services unavailable");
     }
 
@@ -55,7 +53,7 @@ ShopApp.getProductId = function () {
   return new URLSearchParams(window.location.search).get("id");
 };
 
-// Firebase سے شاپ سیٹنگز
+// Firebase سے پروڈکٹ کی معلومات
 ShopApp.getSettings = async function () {
   if (!ShopApp.db) return {};
 
@@ -84,7 +82,6 @@ ShopApp.applySettings = function (settings) {
 
   document.title = shopName;
 
-  // شاپ لوگو
   document.querySelectorAll(".shop-logo").forEach(img => {
     if (settings.logoUrl) {
       img.src = settings.logoUrl;
@@ -92,7 +89,6 @@ ShopApp.applySettings = function (settings) {
     }
   });
 
-  // ویب سائٹ کے رنگ
   if (settings.primaryColor) {
     document.documentElement.style.setProperty(
       "--bg",
@@ -125,17 +121,11 @@ window.searchProducts = function (searchText, containerId) {
   const container = document.getElementById(containerId);
   if (!container) return;
 
-  const query = String(searchText || "")
-    .trim()
-    .toLowerCase();
+  const query = String(searchText || "").trim().toLowerCase();
 
-  const cards = container.querySelectorAll(".product-card");
-
-  cards.forEach(card => {
-    const text = card.textContent.toLowerCase();
-
+  container.querySelectorAll(".product-card").forEach(card => {
     card.style.display =
-      text.includes(query) ? "" : "none";
+      card.textContent.toLowerCase().includes(query) ? "" : "none";
   });
 };
 
@@ -155,7 +145,7 @@ window.showCategory = function (category) {
 ShopApp.getProduct = async function (productId) {
   const connected = await ShopApp.initFirebase();
 
-  if (!connected || !ShopApp.db || !productId) return null;
+  if (!connected || !productId) return null;
 
   try {
     const doc = await ShopApp.db

@@ -1,13 +1,18 @@
 
-document.addEventListener("DOMContentLoaded", function () {
-  const auth = window.firebaseAuth;
-  const db = window.firebaseDB;
+/* =========================================
+   JANJUA TIKTOK SHOP
+   Admin Orders Management
+========================================= */
+
+document.addEventListener("DOMContentLoaded", async function () {
 
   const ordersList = document.getElementById("ordersList");
   const message = document.getElementById("ordersMessage");
   const searchInput = document.getElementById("orderSearch");
   const statusFilter = document.getElementById("orderStatusFilter");
 
+  let auth = null;
+  let db = null;
   let allOrders = [];
 
   const statusNames = {
@@ -29,33 +34,54 @@ document.addEventListener("DOMContentLoaded", function () {
     return String(value ?? "");
   }
 
+  function formatDate(timestamp) {
+    if (!timestamp || !timestamp.toDate) return "تاریخ دستیاب نہیں";
+
+    return timestamp.toDate().toLocaleString("ur-PK", {
+      dateStyle: "medium",
+      timeStyle: "short"
+    });
+  }
+
   function updateSummary() {
+
     const total = allOrders.length;
-    const newCount = allOrders.filter(o => o.status === "new").length;
-    const completedCount = allOrders.filter(
-      o => o.status === "completed"
+
+    const newCount = allOrders.filter(
+      order => order.status === "new"
     ).length;
 
-    document.getElementById("totalOrders").textContent = total;
-    document.getElementById("newOrders").textContent = newCount;
-    document.getElementById("completedOrders").textContent = completedCount;
+    const completedCount = allOrders.filter(
+      order => order.status === "completed"
+    ).length;
+
+    const totalElement = document.getElementById("totalOrders");
+    const newElement = document.getElementById("newOrders");
+    const completedElement = document.getElementById("completedOrders");
+
+    if (totalElement) totalElement.textContent = total;
+    if (newElement) newElement.textContent = newCount;
+    if (completedElement) completedElement.textContent = completedCount;
   }
 
   function renderOrders() {
+
     if (!ordersList) return;
 
     const search = (searchInput?.value || "").trim().toLowerCase();
     const filter = statusFilter?.value || "all";
 
     const filtered = allOrders.filter(order => {
+
       const searchable = [
         order.customerName,
         order.customerPhone,
         order.customerCity,
         order.productName
-      ].join(" ").toLowerCase();
+      ].map(safeText).join(" ").toLowerCase();
 
       const matchesSearch = searchable.includes(search);
+
       const matchesStatus =
         filter === "all" || order.status === filter;
 
@@ -70,6 +96,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     filtered.forEach(order => {
+
       const card = document.createElement("div");
       card.className = "order-card";
 
@@ -89,12 +116,16 @@ document.addEventListener("DOMContentLoaded", function () {
       const quantity = document.createElement("p");
       quantity.textContent =
         "تعداد: " + safeText(order.quantity) +
+        " | فی عدد قیمت: Rs. " + safeText(order.unitPrice) +
         " | کل رقم: Rs. " + safeText(order.totalAmount);
 
       const note = document.createElement("p");
       note.textContent = order.customerNote
-        ? "نوٹ: " + safeText(order.customerNote)
+        ? "کسٹمر نوٹ: " + safeText(order.customerNote)
         : "";
+
+      const date = document.createElement("p");
+      date.textContent = "آرڈر کی تاریخ: " + formatDate(order.createdAt);
 
       const statusLabel = document.createElement("label");
       statusLabel.textContent = "آرڈر اسٹیٹس: ";
@@ -117,25 +148,47 @@ document.addEventListener("DOMContentLoaded", function () {
       saveButton.textContent = "اسٹیٹس محفوظ کریں";
 
       saveButton.addEventListener("click", async function () {
+
+        const newStatus = select.value;
+
+        if (!statusNames[newStatus]) {
+          showMessage("درست اسٹیٹس منتخب کریں۔", true);
+          return;
+        }
+
         try {
+
           saveButton.disabled = true;
+          saveButton.textContent = "محفوظ ہو رہا ہے...";
 
           await db.collection("orders")
             .doc(order.id)
             .update({
-              status: select.value,
-              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+              status: newStatus,
+              updatedAt:
+                firebase.firestore.FieldValue.serverTimestamp()
             });
 
-          order.status = select.value;
+          order.status = newStatus;
+
           updateSummary();
           renderOrders();
+
           showMessage("آرڈر کا اسٹیٹس محفوظ ہوگیا۔");
+
         } catch (error) {
-          console.error(error);
-          showMessage("اسٹیٹس محفوظ نہیں ہوسکا۔", true);
+
+          console.error("Order status update error:", error);
+
+          showMessage(
+            "اسٹیٹس محفوظ نہیں ہوسکا۔ Firebase Rules چیک کریں۔",
+            true
+          );
+
           saveButton.disabled = false;
+          saveButton.textContent = "اسٹیٹس محفوظ کریں";
         }
+
       });
 
       statusLabel.appendChild(select);
@@ -145,6 +198,7 @@ document.addEventListener("DOMContentLoaded", function () {
       card.appendChild(address);
       card.appendChild(quantity);
       card.appendChild(note);
+      card.appendChild(date);
       card.appendChild(statusLabel);
       card.appendChild(saveButton);
 
@@ -153,10 +207,14 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   async function loadOrders() {
+
     try {
+
       showMessage("آرڈرز لوڈ ہو رہے ہیں...");
 
-      const snapshot = await db.collection("orders").get();
+      const snapshot = await db
+        .collection("orders")
+        .get();
 
       allOrders = snapshot.docs.map(doc => ({
         id: doc.id,
@@ -164,9 +222,11 @@ document.addEventListener("DOMContentLoaded", function () {
       }));
 
       allOrders.sort((a, b) => {
+
         const dateA = a.createdAt?.toDate
           ? a.createdAt.toDate().getTime()
           : 0;
+
         const dateB = b.createdAt?.toDate
           ? b.createdAt.toDate().getTime()
           : 0;
@@ -176,44 +236,89 @@ document.addEventListener("DOMContentLoaded", function () {
 
       updateSummary();
       renderOrders();
+
       showMessage("آرڈرز کامیابی سے لوڈ ہوگئے۔");
 
     } catch (error) {
-      console.error(error);
-      showMessage("آرڈرز لوڈ نہیں ہوسکے۔ Firebase Rules چیک کریں۔", true);
+
+      console.error("Orders loading error:", error);
+
+      showMessage(
+        "آرڈرز لوڈ نہیں ہوسکے۔ Firebase Rules چیک کریں۔",
+        true
+      );
     }
   }
 
-  if (!auth || !db) {
-    showMessage("Firebase کنکشن دستیاب نہیں۔", true);
-    return;
-  }
+  try {
 
-  auth.onAuthStateChanged(async function (user) {
-    if (!user) {
-      window.location.href = "admin-login.html";
+    // Firebase مکمل لوڈ ہونے کا انتظار
+    if (window.ShopApp?.initFirebase) {
+      await window.ShopApp.initFirebase();
+    } else {
+      await window.firebaseReady;
+    }
+
+    auth = window.firebaseAuth;
+    db = window.firebaseDB;
+
+    if (!auth || !db) {
+      showMessage("Firebase کنکشن دستیاب نہیں۔", true);
       return;
     }
 
-    try {
-      const adminDoc = await db.collection("admins")
-        .doc(user.uid).get();
+    // صرف منظور شدہ ایڈمن کو اجازت
+    auth.onAuthStateChanged(async function (user) {
 
-      if (!adminDoc.exists || adminDoc.data().active !== true) {
-        await auth.signOut();
-        window.location.href = "admin-login.html";
+      if (!user) {
+        window.location.replace("admin-login.html");
         return;
       }
 
-      await loadOrders();
+      try {
 
-    } catch (error) {
-      console.error(error);
-      showMessage("ایڈمن کی تصدیق نہیں ہوسکی۔", true);
-    }
-  });
+        const adminDoc = await db
+          .collection("admins")
+          .doc(user.uid)
+          .get();
 
-  searchInput?.addEventListener("input", renderOrders);
-  statusFilter?.addEventListener("change", renderOrders);
+        if (
+          !adminDoc.exists ||
+          adminDoc.data().active !== true
+        ) {
+
+          await auth.signOut();
+
+          window.location.replace("admin-login.html");
+          return;
+        }
+
+        await loadOrders();
+
+      } catch (error) {
+
+        console.error("Admin verification error:", error);
+
+        showMessage(
+          "ایڈمن کی تصدیق نہیں ہوسکی۔",
+          true
+        );
+      }
+    });
+
+    searchInput?.addEventListener("input", renderOrders);
+    statusFilter?.addEventListener("change", renderOrders);
+
+  } catch (error) {
+
+    console.error("Firebase initialization error:", error);
+
+    showMessage(
+      "Firebase کنکشن قائم نہیں ہوسکا۔",
+      true
+    );
+  }
+
 });
 
+console.log("Admin Orders Management Ready");

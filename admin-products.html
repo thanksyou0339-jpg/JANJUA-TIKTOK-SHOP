@@ -1,0 +1,131 @@
+
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>پروڈکٹ مینجمنٹ</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="main-header">
+    <div>
+      <h2 id="shopTitle">پروڈکٹ مینجمنٹ</h2>
+      <p>مصنوعات شامل کریں اور ان کا انتظام کریں</p>
+    </div>
+    <a href="admin.html">ایڈمن پینل</a>
+  </header>
+
+  <main class="page-container">
+
+    <section class="admin-products-section">
+
+      <h1>نئی پروڈکٹ شامل کریں</h1>
+
+      <form id="productForm">
+
+        <label for="productName">پروڈکٹ کا نام</label>
+        <input
+          type="text"
+          id="productName"
+          placeholder="پروڈکٹ کا نام"
+          required>
+
+        <label for="productPrice">قیمت (روپے)</label>
+        <input
+          type="number"
+          id="productPrice"
+          min="0"
+          step="0.01"
+          placeholder="پروڈکٹ کی قیمت"
+          required>
+
+        <label for="productOldPrice">پرانی قیمت (اختیاری)</label>
+        <input
+          type="number"
+          id="productOldPrice"
+          min="0"
+          step="0.01"
+          placeholder="پرانی قیمت">
+
+        <label for="productCategory">کیٹیگری</label>
+        <select id="productCategory" required>
+          <option value="">کیٹیگری منتخب کریں</option>
+          <option value="electronics">الیکٹرانکس</option>
+          <option value="fashion">فیشن</option>
+          <option value="home">گھر کا سامان</option>
+          <option value="other">دیگر</option>
+        </select>
+
+        <label for="productDescription">پروڈکٹ کی تفصیل</label>
+        <textarea
+          id="productDescription"
+          rows="4"
+          placeholder="پروڈکٹ کی تفصیل لکھیں"></textarea>
+
+        <label for="productImageUrl">تصویر کا لنک</label>
+        <input
+          type="url"
+          id="productImageUrl"
+          placeholder="تصویر کا براہ راست لنک">
+
+        <label for="productVideoUrl">ویڈیو کا لنک</label>
+        <input
+          type="url"
+          id="productVideoUrl"
+          placeholder="ویڈیو کا براہ راست لنک">
+
+        <label for="productStock">اسٹاک کی مقدار</label>
+        <input
+          type="number"
+          id="productStock"
+          min="0"
+          value="1">
+
+        <label>
+          <input type="checkbox" id="productActive" checked>
+          پروڈکٹ فعال رکھیں
+        </label>
+
+        <button type="submit" id="saveProductBtn">
+          پروڈکٹ محفوظ کریں
+        </button>
+
+        <button type="button" id="cancelEditBtn" style="display:none;">
+          تبدیلی منسوخ کریں
+        </button>
+
+        <p id="productMessage" role="status"></p>
+
+      </form>
+
+      <hr>
+
+      <h2>موجودہ مصنوعات</h2>
+
+      <input
+        type="search"
+        id="adminProductSearch"
+        placeholder="پروڈکٹ تلاش کریں">
+
+      <div id="adminProductsList">
+        مصنوعات لوڈ ہو رہی ہیں...
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer>
+    <p id="footerShopTitle">آن لائن شاپنگ</p>
+  </footer>
+
+  <script src="firebase-config.js"></script>
+  <script src="app.js"></script>
+  <script src="admin-products.js"></script>
+
+</body>
+</html>

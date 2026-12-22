@@ -29,75 +29,114 @@ async function initializeProductAdmin() {
 
     auth.onAuthStateChanged(async function (user) {
       if (!user) {
-        location.href = "admin-login.html";
+        window.location.replace("admin-login.html");
         return;
       }
 
-      const adminDoc = await db
-        .collection("tiktokAdmins")
-        .doc(user.uid)
-        .get();
+      try {
+        const adminDoc = await db
+          .collection("tiktokAdmins")
+          .doc(user.uid)
+          .get();
 
-      if (!adminDoc.exists || adminDoc.data().active !== true) {
-        alert("آپ کو ایڈمن کی اجازت حاصل نہیں۔");
-        await auth.signOut();
-        location.href = "admin-login.html";
-        return;
+        if (!adminDoc.exists || adminDoc.data().active !== true) {
+          alert("آپ کو ایڈمن کی اجازت حاصل نہیں۔");
+          await auth.signOut();
+          window.location.replace("admin-login.html");
+          return;
+        }
+
+        setupProductForm();
+        await loadAdminProducts();
+
+      } catch (error) {
+        console.error("Admin verification error:", error);
+        showProductMessage("ایڈمن کی تصدیق نہیں ہوسکی۔");
       }
-
-      setupProductForm();
-      loadAdminProducts();
     });
 
   } catch (error) {
-    console.error(error);
+    console.error("Product admin initialization error:", error);
     showProductMessage("ایڈمن پینل لوڈ نہیں ہوسکا۔");
   }
 }
 
+// فارم اور سرچ شروع کریں
 function setupProductForm() {
   const form = document.getElementById("productForm");
 
-  if (form) {
-    form.addEventListener("submit", saveAdminProduct);
-  }
+  form?.addEventListener("submit", saveAdminProduct);
 
   const cancelButton = document.getElementById("cancelEditBtn");
-
-  if (cancelButton) {
-    cancelButton.addEventListener("click", resetProductForm);
-  }
+  cancelButton?.addEventListener("click", resetProductForm);
 
   const search = document.getElementById("adminProductSearch");
+  search?.addEventListener("input", renderAdminProducts);
 
-  if (search) {
-    search.addEventListener("input", renderAdminProducts);
+  const activeInput = document.getElementById("productActive");
+  if (activeInput) activeInput.checked = true;
+
+  const stockInput = document.getElementById("productStock");
+  if (stockInput) stockInput.value = 1;
+
+  if (cancelButton) cancelButton.style.display = "none";
+}
+
+// URL کی تصدیق
+function isValidMediaUrl(value) {
+  if (!value) return true;
+
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:";
+  } catch {
+    return false;
   }
 }
 
+// پروڈکٹ محفوظ کریں
 async function saveAdminProduct(event) {
   event.preventDefault();
 
   const db = window.ShopApp.db;
   const button = document.getElementById("saveProductBtn");
 
-  const name = document.getElementById("productName").value.trim();
-  const price = Number(document.getElementById("productPrice").value);
-  const oldPrice = Number(document.getElementById("productOldPrice").value || 0);
-  const category = document.getElementById("productCategory").value;
-  const description = document.getElementById("productDescription").value.trim();
-  const imageUrl = document.getElementById("productImageUrl").value.trim();
-  const videoUrl = document.getElementById("productVideoUrl").value.trim();
-  const stock = Number(document.getElementById("productStock").value);
-  const active = document.getElementById("productActive").checked;
-
-  if (!name || !category || !Number.isFinite(price) || price < 0) {
-    showProductMessage("براہ کرم نام، درست قیمت اور کیٹیگری درج کریں۔");
+  if (!db || !button) {
+    showProductMessage("Firebase کنکشن دستیاب نہیں۔");
     return;
   }
 
-  if (!Number.isFinite(stock) || stock < 0) {
+  const name = document.getElementById("productName").value.trim();
+  const price = Number(document.getElementById("productPrice").value);
+  const oldPriceValue = document.getElementById("productOldPrice").value.trim();
+  const oldPrice = oldPriceValue === "" ? 0 : Number(oldPriceValue);
+
+  const category = document.getElementById("productCategory").value;
+  const description = document.getElementById("productDescription").value.trim();
+
+  const imageUrl = document.getElementById("productImageUrl").value.trim();
+  const videoUrl = document.getElementById("productVideoUrl").value.trim();
+
+  const stock = Number(document.getElementById("productStock").value);
+  const active = document.getElementById("productActive").checked;
+
+  if (!name || !category || !Number.isFinite(price) || price <= 0) {
+    showProductMessage("نام، کیٹیگری اور درست قیمت درج کریں۔");
+    return;
+  }
+
+  if (!Number.isFinite(oldPrice) || oldPrice < 0) {
+    showProductMessage("پرانے ریٹ کی درست قیمت درج کریں۔");
+    return;
+  }
+
+  if (!Number.isInteger(stock) || stock < 0) {
     showProductMessage("اسٹاک کی درست مقدار درج کریں۔");
+    return;
+  }
+
+  if (!isValidMediaUrl(imageUrl) || !isValidMediaUrl(videoUrl)) {
+    showProductMessage("تصویر یا ویڈیو کا درست لنک درج کریں۔");
     return;
   }
 
@@ -139,14 +178,17 @@ async function saveAdminProduct(event) {
 
   } catch (error) {
     console.error("Save product error:", error);
-    showProductMessage("پروڈکٹ محفوظ نہیں ہوسکی۔ دوبارہ کوشش کریں۔");
+    showProductMessage("پروڈکٹ محفوظ نہیں ہوسکی۔ Firebase Rules چیک کریں۔");
 
   } finally {
     button.disabled = false;
-    button.textContent = "پروڈکٹ محفوظ کریں";
+    button.textContent = editingProductId
+      ? "تبدیلی محفوظ کریں"
+      : "پروڈکٹ محفوظ کریں";
   }
 }
 
+// تمام پروڈکٹس لوڈ کریں
 async function loadAdminProducts() {
   try {
     const snapshot = await window.ShopApp.db
@@ -154,14 +196,10 @@ async function loadAdminProducts() {
       .orderBy("createdAt", "desc")
       .get();
 
-    adminProducts = [];
-
-    snapshot.forEach(doc => {
-      adminProducts.push({
-        id: doc.id,
-        ...doc.data()
-      });
-    });
+    adminProducts = snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    }));
 
     renderAdminProducts();
 
@@ -171,6 +209,7 @@ async function loadAdminProducts() {
   }
 }
 
+// پروڈکٹس دکھائیں
 function renderAdminProducts() {
   const container = document.getElementById("adminProductsList");
   if (!container) return;
@@ -198,7 +237,8 @@ function renderAdminProducts() {
     title.textContent = product.name || "بغیر نام پروڈکٹ";
 
     const price = document.createElement("p");
-    price.textContent = "قیمت: " + window.ShopApp.formatPrice(product.price);
+    price.textContent =
+      "قیمت: " + window.ShopApp.formatPrice(product.price);
 
     const stock = document.createElement("p");
     stock.textContent = "اسٹاک: " + (product.stock ?? "درج نہیں");
@@ -221,6 +261,7 @@ function renderAdminProducts() {
   });
 }
 
+// پروڈکٹ ایڈٹ کریں
 function editAdminProduct(productId) {
   const product = adminProducts.find(item => item.id === productId);
   if (!product) return;
@@ -243,6 +284,7 @@ function editAdminProduct(productId) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+// پروڈکٹ حذف کریں
 async function deleteAdminProduct(productId) {
   if (!confirm("کیا آپ واقعی یہ پروڈکٹ حذف کرنا چاہتے ہیں؟")) {
     return;
@@ -263,23 +305,30 @@ async function deleteAdminProduct(productId) {
   }
 }
 
+// فارم دوبارہ صاف کریں
 function resetProductForm() {
-  document.getElementById("productForm").reset();
+  const form = document.getElementById("productForm");
+  if (form) form.reset();
 
   editingProductId = null;
 
-  document.getElementById("productActive").checked = true;
-  document.getElementById("productStock").value = 1;
-  document.getElementById("saveProductBtn").textContent = "پروڈکٹ محفوظ کریں";
-  document.getElementById("cancelEditBtn").style.display = "none";
+  const active = document.getElementById("productActive");
+  if (active) active.checked = true;
+
+  const stock = document.getElementById("productStock");
+  if (stock) stock.value = 1;
+
+  const saveButton = document.getElementById("saveProductBtn");
+  if (saveButton) saveButton.textContent = "پروڈکٹ محفوظ کریں";
+
+  const cancelButton = document.getElementById("cancelEditBtn");
+  if (cancelButton) cancelButton.style.display = "none";
 }
 
+// پیغام دکھائیں
 function showProductMessage(message) {
   const element = document.getElementById("productMessage");
-
-  if (element) {
-    element.textContent = message;
-  }
+  if (element) element.textContent = message;
 }
 
 console.log("JANJUA TIKTOK SHOP Admin Product Management Ready");

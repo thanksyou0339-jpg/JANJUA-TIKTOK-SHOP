@@ -1,3 +1,4 @@
+
 /* =========================================
    JANJUA TIKTOK SHOP
    Main Application
@@ -6,11 +7,13 @@
 window.ShopApp = window.ShopApp || {};
 const ShopApp = window.ShopApp;
 
-// Firebase Ready
 ShopApp.ready = window.firebaseReady || Promise.resolve();
-
 ShopApp.db = null;
 ShopApp.auth = null;
+
+ShopApp.products = [];
+ShopApp.currentCategory = "all";
+ShopApp.currentSearch = "";
 
 // Firebase initialization
 ShopApp.initFirebase = async function () {
@@ -24,36 +27,32 @@ ShopApp.initFirebase = async function () {
       throw new Error("Firebase services unavailable");
     }
 
-    console.log("Firebase Connected Successfully");
     return true;
-
   } catch (error) {
     console.error("Firebase initialization error:", error);
     return false;
   }
 };
 
-// محفوظ ٹیکسٹ
+// Text update
 ShopApp.setText = function (id, value) {
   const element = document.getElementById(id);
-
   if (element && value !== undefined && value !== null) {
     element.textContent = value;
   }
 };
 
-// رقم کا فارمیٹ
+// Price format
 ShopApp.formatPrice = function (price) {
-  const amount = Number(price || 0);
-  return "Rs. " + amount.toLocaleString("en-PK");
+  return "Rs. " + Number(price || 0).toLocaleString("en-PK");
 };
 
-// URL سے پروڈکٹ ID
+// Product ID
 ShopApp.getProductId = function () {
   return new URLSearchParams(window.location.search).get("id");
 };
 
-// Firebase سے پروڈکٹ کی معلومات
+// Get shop settings
 ShopApp.getSettings = async function () {
   if (!ShopApp.db) return {};
 
@@ -64,21 +63,19 @@ ShopApp.getSettings = async function () {
       .get();
 
     return doc.exists ? doc.data() : {};
-
   } catch (error) {
     console.error("Settings load error:", error);
     return {};
   }
 };
 
-// شاپ سیٹنگز ویب سائٹ پر لگائیں
+// Apply shop settings
 ShopApp.applySettings = function (settings) {
-  const shopName = settings.shopName || "Online Shopping";
-  const tagline = settings.tagline || "";
+  const shopName = settings.shopName || "آپ کی آن لائن شاپ";
 
   ShopApp.setText("shopTitle", shopName);
   ShopApp.setText("footerShopTitle", shopName);
-  ShopApp.setText("shopTagline", tagline);
+  ShopApp.setText("shopTagline", settings.tagline || "");
 
   document.title = shopName;
 
@@ -104,10 +101,9 @@ ShopApp.applySettings = function (settings) {
   }
 };
 
-// شاپ سیٹنگز لوڈ
+// Load settings
 ShopApp.loadSettings = async function () {
   const connected = await ShopApp.initFirebase();
-
   if (!connected) return {};
 
   const settings = await ShopApp.getSettings();
@@ -116,35 +112,120 @@ ShopApp.loadSettings = async function () {
   return settings;
 };
 
-// پروڈکٹ سرچ
-window.searchProducts = function (searchText, containerId) {
-  const container = document.getElementById(containerId);
+// Get all active products
+ShopApp.getProducts = async function () {
+  const connected = await ShopApp.initFirebase();
+  if (!connected) return [];
+
+  try {
+    const snapshot = await ShopApp.db
+      .collection("tiktokProducts")
+      .where("active", "==", true)
+      .get();
+
+    ShopApp.products = snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    }));
+
+    return ShopApp.products;
+  } catch (error) {
+    console.error("Products load error:", error);
+    return [];
+  }
+};
+
+// Render home products
+ShopApp.loadHomeProducts = async function () {
+  const container = document.getElementById("homeProducts");
   if (!container) return;
 
-  const query = String(searchText || "").trim().toLowerCase();
+  container.innerHTML = '<div class="loading-message">پروڈکٹس لوڈ ہو رہی ہیں...</div>';
+
+  const products = await ShopApp.getProducts();
+
+  if (!products.length) {
+    container.innerHTML = '<div class="loading-message">فی الحال کوئی پروڈکٹ دستیاب نہیں۔</div>';
+    return;
+  }
+
+  container.innerHTML = "";
+
+  products.slice(0, 8).forEach(product => {
+    const card = document.createElement("div");
+    card.className = "product-card";
+    card.dataset.category = product.category || "other";
+
+    const imageUrl = product.imageUrl || "";
+
+    card.innerHTML = `
+      <div class="product-image">
+        ${imageUrl
+          ? `<img src="${imageUrl}" alt="">`
+          : `<div class="loading-message">تصویر دستیاب نہیں</div>`}
+      </div>
+      <div class="product-info">
+        <h3></h3>
+        <p class="product-price"></p>
+        <a class="primary-btn" href="product.html?id=${encodeURIComponent(product.id)}">تفصیل دیکھیں</a>
+      </div>
+    `;
+
+    card.querySelector("h3").textContent = product.name || "پروڈکٹ";
+    card.querySelector(".product-price").textContent =
+      ShopApp.formatPrice(product.price);
+
+    container.appendChild(card);
+  });
+
+  ShopApp.filterHomeProducts();
+};
+
+// Search products
+ShopApp.filterHomeProducts = function () {
+  const container = document.getElementById("homeProducts");
+  if (!container) return;
 
   container.querySelectorAll(".product-card").forEach(card => {
+    const matchesSearch = card.textContent
+      .toLowerCase()
+      .includes(ShopApp.currentSearch);
+
+    const matchesCategory =
+      ShopApp.currentCategory === "all" ||
+      card.dataset.category === ShopApp.currentCategory;
+
     card.style.display =
-      card.textContent.toLowerCase().includes(query) ? "" : "none";
+      matchesSearch && matchesCategory ? "" : "none";
   });
 };
 
-// کیٹیگری فلٹر
+window.searchProducts = function (searchText, containerId) {
+  ShopApp.currentSearch = String(searchText || "").trim().toLowerCase();
+
+  if (containerId === "homeProducts") {
+    ShopApp.filterHomeProducts();
+  } else {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    container.querySelectorAll(".product-card").forEach(card => {
+      card.style.display = card.textContent
+        .toLowerCase()
+        .includes(ShopApp.currentSearch) ? "" : "none";
+    });
+  }
+};
+
+// Category filter
 window.showCategory = function (category) {
-  document.querySelectorAll(".product-card").forEach(card => {
-    const cardCategory = card.dataset.category || "other";
-
-    card.style.display =
-      category === "all" || cardCategory === category
-        ? ""
-        : "none";
-  });
+  ShopApp.currentCategory = category || "all";
+  ShopApp.filterHomeProducts();
 };
 
-// پروڈکٹ کی معلومات
+// Get one product
 ShopApp.getProduct = async function (productId) {
   const connected = await ShopApp.initFirebase();
-
   if (!connected || !productId) return null;
 
   try {
@@ -159,14 +240,13 @@ ShopApp.getProduct = async function (productId) {
       id: doc.id,
       ...doc.data()
     };
-
   } catch (error) {
     console.error("Product load error:", error);
     return null;
   }
 };
 
-// صفحہ شروع ہونے پر
+// Page initialization
 document.addEventListener("DOMContentLoaded", async function () {
   await ShopApp.loadSettings();
 
@@ -174,13 +254,12 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   if (searchInput) {
     searchInput.addEventListener("input", function () {
-      const containerId =
-        document.getElementById("homeProducts")
-          ? "homeProducts"
-          : "allProducts";
-
-      window.searchProducts(this.value, containerId);
+      window.searchProducts(this.value, "homeProducts");
     });
+  }
+
+  if (document.getElementById("homeProducts")) {
+    await ShopApp.loadHomeProducts();
   }
 });
 

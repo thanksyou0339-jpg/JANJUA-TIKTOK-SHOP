@@ -4,205 +4,227 @@
    Single Product Details
 ========================================= */
 
-document.addEventListener("DOMContentLoaded", function () {
-  loadSingleProduct();
-});
-
 let currentProduct = null;
+
+document.addEventListener("DOMContentLoaded", async function () {
+  await loadSingleProduct();
+});
 
 async function loadSingleProduct() {
 
-  const productId = window.ShopApp.getProductId();
-
-  if (!productId) {
-    showProductError("پروڈکٹ منتخب نہیں کی گئی۔");
-    return;
-  }
-
-  const product = await window.ShopApp.getProduct(productId);
-
-  if (!product) {
-    showProductError("یہ پروڈکٹ دستیاب نہیں ہے۔");
-    return;
-  }
-
-  currentProduct = product;
-
-  // پروڈکٹ کی بنیادی معلومات
-  setProductText("productTitle", product.name || "پروڈکٹ");
-
-  setProductText(
-    "productPrice",
-    window.ShopApp.formatPrice(product.price)
-  );
-
-  setProductText(
-    "productDescription",
-    product.description || "مزید تفصیل دستیاب نہیں۔"
-  );
-
-  setProductText(
-    "productAvailability",
-    product.stock > 0 ? "دستیاب ہے" : "اسٹاک ختم ہے"
-  );
-
-  // پرانی قیمت
-  const oldPrice = document.getElementById("productOldPrice");
-
-  if (oldPrice && Number(product.oldPrice) > 0) {
-    oldPrice.textContent =
-      window.ShopApp.formatPrice(product.oldPrice);
-
-    oldPrice.style.display = "inline";
-  }
-
-  // تصویر یا ویڈیو
-  const video = document.getElementById("productVideo");
-  const image = document.getElementById("productImage");
   const loading = document.getElementById("mediaLoading");
 
-  if (product.videoUrl && video) {
+  try {
+    // Firebase تیار ہونے کا انتظار
+    await window.ShopApp.initFirebase();
 
-    video.src = product.videoUrl;
-    video.style.display = "block";
+    const productId = window.ShopApp.getProductId();
 
-    if (image) image.style.display = "none";
-
-  } else if (product.imageUrl && image) {
-
-    image.src = product.imageUrl;
-    image.style.display = "block";
-
-    if (video) video.style.display = "none";
-
-  } else if (loading) {
-
-    loading.textContent = "تصویر یا ویڈیو دستیاب نہیں۔";
-
-  }
-
-  if (loading && (product.videoUrl || product.imageUrl)) {
-    loading.style.display = "none";
-  }
-
-  // آرڈر بٹن
-  const orderButton = document.getElementById("orderButton");
-
-  if (orderButton) {
-
-    orderButton.href =
-      "order.html?id=" + encodeURIComponent(product.id);
-
-    if (Number(product.stock) === 0) {
-      orderButton.textContent = "اسٹاک ختم ہے";
-      orderButton.style.pointerEvents = "none";
-      orderButton.style.opacity = "0.5";
+    if (!productId) {
+      showProductError("پروڈکٹ منتخب نہیں کی گئی۔");
+      return;
     }
 
-  }
+    const product = await window.ShopApp.getProduct(productId);
 
-  // موسیقی کی فہرست
-  await loadProductMusic();
+    if (!product) {
+      showProductError("یہ پروڈکٹ دستیاب نہیں ہے۔");
+      return;
+    }
 
-  // شیئر بٹن
-  const shareButton =
-    document.getElementById("shareProductBtn");
+    currentProduct = product;
 
-  if (shareButton) {
+    // بنیادی معلومات
+    setProductText("productTitle", product.name || "پروڈکٹ");
 
-    shareButton.addEventListener("click", async function () {
+    setProductText(
+      "productPrice",
+      window.ShopApp.formatPrice(product.price)
+    );
 
-      const shareData = {
-        title: product.name || "Product",
-        text: product.description || "یہ پروڈکٹ دیکھیں",
-        url: window.location.href
-      };
+    setProductText(
+      "productDescription",
+      product.description || "مزید تفصیل دستیاب نہیں۔"
+    );
 
-      try {
+    const hasStock = product.stock === undefined ||
+      product.stock === null ||
+      Number(product.stock) > 0;
 
-        if (navigator.share) {
-          await navigator.share(shareData);
-        } else if (navigator.clipboard) {
-          await navigator.clipboard.writeText(window.location.href);
-          alert("پروڈکٹ کا لنک کاپی ہوگیا۔");
-        }
+    setProductText(
+      "productAvailability",
+      hasStock ? "دستیاب ہے" : "اسٹاک ختم ہے"
+    );
 
-      } catch (error) {
-        console.log("Share cancelled:", error);
+    // پرانی قیمت
+    const oldPrice = document.getElementById("productOldPrice");
+
+    if (oldPrice && Number(product.oldPrice) > 0) {
+      oldPrice.textContent =
+        window.ShopApp.formatPrice(product.oldPrice);
+
+      oldPrice.style.display = "inline";
+    }
+
+    // ویڈیو اور تصویر
+    const video = document.getElementById("productVideo");
+    const image = document.getElementById("productImage");
+
+    if (video) {
+      video.pause();
+      video.removeAttribute("src");
+      video.style.display = "none";
+    }
+
+    if (image) {
+      image.style.display = "none";
+    }
+
+    if (product.videoUrl && video) {
+      video.src = product.videoUrl;
+      video.style.display = "block";
+      video.load();
+
+    } else if (product.imageUrl && image) {
+      image.src = product.imageUrl;
+      image.alt = product.name || "Product";
+      image.style.display = "block";
+    }
+
+    if (loading) {
+      loading.style.display =
+        product.videoUrl || product.imageUrl ? "none" : "block";
+
+      if (!product.videoUrl && !product.imageUrl) {
+        loading.textContent = "تصویر یا ویڈیو دستیاب نہیں۔";
       }
+    }
 
-    });
+    // آرڈر بٹن
+    const orderButton = document.getElementById("orderButton");
 
+    if (orderButton) {
+      orderButton.href =
+        "order.html?id=" + encodeURIComponent(product.id);
+
+      orderButton.textContent = hasStock
+        ? "ابھی آرڈر کریں"
+        : "اسٹاک ختم ہے";
+
+      orderButton.style.pointerEvents =
+        hasStock ? "auto" : "none";
+
+      orderButton.style.opacity =
+        hasStock ? "1" : "0.5";
+    }
+
+    // موسیقی
+    await loadProductMusic();
+
+    // شیئر بٹن
+    setupProductShare(product);
+
+  } catch (error) {
+    console.error("Product page error:", error);
+    showProductError("پروڈکٹ لوڈ نہیں ہوسکی۔ دوبارہ کوشش کریں۔");
   }
-
 }
 
-// محفوظ ٹیکسٹ دکھانے کا فنکشن
+// محفوظ ٹیکسٹ
 function setProductText(id, value) {
-
   const element = document.getElementById(id);
 
   if (element) {
     element.textContent = value;
   }
-
 }
 
-// پروڈکٹ کی خرابی دکھائیں
+// خرابی دکھائیں
 function showProductError(message) {
-
   const loading = document.getElementById("mediaLoading");
 
   if (loading) {
     loading.textContent = message;
+    loading.style.display = "block";
   }
 
   setProductText("productTitle", "پروڈکٹ دستیاب نہیں");
-
 }
 
-// موسیقی لوڈ کریں
-async function loadProductMusic() {
+// پروڈکٹ شیئر
+function setupProductShare(product) {
+  const shareButton =
+    document.getElementById("shareProductBtn");
 
+  if (!shareButton) return;
+
+  shareButton.addEventListener("click", async function () {
+    const shareData = {
+      title: product.name || "Product",
+      text: product.description || "یہ پروڈکٹ دیکھیں",
+      url: window.location.href
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(window.location.href);
+        alert("پروڈکٹ کا لنک کاپی ہوگیا۔");
+
+      } else {
+        alert("اس براؤزر میں شیئرنگ دستیاب نہیں۔");
+      }
+
+    } catch (error) {
+      console.log("Share cancelled:", error);
+    }
+  });
+}
+
+// موسیقی لوڈ
+async function loadProductMusic() {
   const select = document.getElementById("musicSelect");
 
-  if (!select || !window.firebaseDB) return;
+  if (!select) return;
 
   try {
+    await window.ShopApp.initFirebase();
 
     const snapshot = await window.firebaseDB
       .collection("music")
       .where("active", "==", true)
       .get();
 
-    snapshot.forEach(doc => {
+    select.innerHTML = "";
 
+    const defaultOption = document.createElement("option");
+    defaultOption.value = "";
+    defaultOption.textContent = "موسیقی منتخب کریں";
+    select.appendChild(defaultOption);
+
+    snapshot.forEach(doc => {
       const music = doc.data();
 
       if (!music.fileUrl) return;
 
       const option = document.createElement("option");
-
       option.value = music.fileUrl;
       option.textContent = music.name || "موسیقی";
 
       select.appendChild(option);
-
     });
 
     setupMusicControls();
 
   } catch (error) {
-
     console.error("Music load error:", error);
-
   }
-
 }
 
-// موسیقی کے بٹن
+// موسیقی کنٹرول
 function setupMusicControls() {
-
   const select = document.getElementById("musicSelect");
   const audio = document.getElementById("backgroundMusic");
 
@@ -213,18 +235,13 @@ function setupMusicControls() {
   if (!select || !audio) return;
 
   select.addEventListener("change", function () {
-
     audio.pause();
     audio.src = this.value;
-
     audio.load();
-
   });
 
   if (playButton) {
-
     playButton.addEventListener("click", async function () {
-
       if (!audio.src) {
         alert("پہلے موسیقی منتخب کریں۔");
         return;
@@ -235,9 +252,7 @@ function setupMusicControls() {
       } catch (error) {
         console.error("Audio playback error:", error);
       }
-
     });
-
   }
 
   if (pauseButton) {
@@ -253,6 +268,6 @@ function setupMusicControls() {
 
     audio.volume = Number(volume.value);
   }
-
 }
 
+console.log("Product Details Ready");

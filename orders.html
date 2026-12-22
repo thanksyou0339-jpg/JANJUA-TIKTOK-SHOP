@@ -1,1 +1,86 @@
 
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>کسٹمر آرڈرز</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="main-header">
+    <div>
+      <h2 id="shopTitle">کسٹمر آرڈرز</h2>
+      <p>آرڈرز کی مینجمنٹ</p>
+    </div>
+    <a href="admin.html">ایڈمن پینل</a>
+  </header>
+
+  <main class="page-container">
+
+    <section class="orders-section">
+
+      <h1>تمام کسٹمر آرڈرز</h1>
+
+      <div class="order-summary">
+
+        <div class="summary-card">
+          <h3>کل آرڈرز</h3>
+          <strong id="totalOrders">0</strong>
+        </div>
+
+        <div class="summary-card">
+          <h3>نئے آرڈرز</h3>
+          <strong id="newOrders">0</strong>
+        </div>
+
+        <div class="summary-card">
+          <h3>مکمل آرڈرز</h3>
+          <strong id="completedOrders">0</strong>
+        </div>
+
+      </div>
+
+      <div class="order-filters">
+
+        <input
+          type="search"
+          id="orderSearch"
+          placeholder="نام یا موبائل نمبر سے تلاش کریں">
+
+        <select id="orderStatusFilter">
+          <option value="all">تمام آرڈرز</option>
+          <option value="new">نیا آرڈر</option>
+          <option value="confirmed">تصدیق شدہ</option>
+          <option value="shipped">بھیج دیا گیا</option>
+          <option value="completed">مکمل</option>
+          <option value="cancelled">منسوخ</option>
+        </select>
+
+      </div>
+
+      <div id="ordersList">
+
+        <p>آرڈرز لوڈ ہو رہے ہیں...</p>
+
+      </div>
+
+      <p id="ordersMessage" role="status"></p>
+
+    </section>
+
+  </main>
+
+  <footer>
+    <p id="footerShopTitle">آن لائن شاپنگ</p>
+  </footer>
+
+  <script src="firebase-config.js"></script>
+  <script src="app.js"></script>
+  <script src="orders.js"></script>
+
+</body>
+</html>
+

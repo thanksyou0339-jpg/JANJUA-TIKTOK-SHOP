@@ -7,16 +7,15 @@
 
 document.addEventListener("DOMContentLoaded", async function () {
 
-  const form = document.getElementById("musicUploadForm");
+  const form = document.getElementById("musicForm");
   const nameInput = document.getElementById("musicName");
   const fileInput = document.getElementById("musicFile");
-  const uploadButton = document.getElementById("uploadMusicBtn");
-  const message = document.getElementById("musicUploadMessage");
+  const uploadButton = document.getElementById("saveMusicBtn");
+  const message = document.getElementById("musicMessage");
   const musicList = document.getElementById("musicList");
-  const preview = document.getElementById("musicPreview");
 
-  let auth = null;
   let db = null;
+  let auth = null;
 
   function showMessage(text, error = false) {
     if (message) {
@@ -25,21 +24,21 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
   }
 
-  // پرانے File Input کو URL Input میں تبدیل کریں
+  // MP3 فائل اپ لوڈ کے بجائے URL استعمال کریں
   if (fileInput) {
     fileInput.type = "url";
     fileInput.accept = "";
     fileInput.placeholder = "MP3 کا مکمل لنک یہاں پیسٹ کریں";
   }
 
-  // MP3 لنک چیک کریں
+  // MP3 لنک کی تصدیق
   function isValidAudioUrl(value) {
     try {
       const url = new URL(value);
 
       return (
         (url.protocol === "https:" || url.protocol === "http:") &&
-        /\.(mp3)(\?.*)?$/i.test(url.pathname + url.search)
+        /\.mp3$/i.test(url.pathname)
       );
     } catch {
       return false;
@@ -48,7 +47,6 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   // میوزک کارڈ بنائیں
   function createMusicCard(music) {
-
     const card = document.createElement("div");
     card.className = "music-card";
 
@@ -65,7 +63,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     const toggleButton = document.createElement("button");
     toggleButton.type = "button";
 
-    function updateButton() {
+    function updateStatus() {
       toggleButton.textContent = music.active
         ? "غیر فعال کریں"
         : "فعال کریں";
@@ -73,10 +71,9 @@ document.addEventListener("DOMContentLoaded", async function () {
       status.textContent = music.active ? "فعال" : "غیر فعال";
     }
 
-    updateButton();
+    updateStatus();
 
     toggleButton.addEventListener("click", async function () {
-
       try {
         toggleButton.disabled = true;
 
@@ -86,22 +83,17 @@ document.addEventListener("DOMContentLoaded", async function () {
           .doc(music.id)
           .update({
             active: newStatus,
-            updatedAt:
-              firebase.firestore.FieldValue.serverTimestamp()
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
           });
 
         music.active = newStatus;
-        updateButton();
+        updateStatus();
 
         showMessage("میوزک کا اسٹیٹس تبدیل ہوگیا۔");
 
       } catch (error) {
         console.error("Music status error:", error);
-
-        showMessage(
-          "میوزک کا اسٹیٹس تبدیل نہیں ہوسکا۔",
-          true
-        );
+        showMessage("میوزک کا اسٹیٹس تبدیل نہیں ہوسکا۔", true);
 
       } finally {
         toggleButton.disabled = false;
@@ -118,15 +110,12 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   // تمام میوزک لوڈ کریں
   async function loadMusic() {
-
     if (!musicList) return;
 
     musicList.textContent = "میوزک لوڈ ہو رہا ہے...";
 
     try {
-      const snapshot = await db
-        .collection("tiktokMusic")
-        .get();
+      const snapshot = await db.collection("tiktokMusic").get();
 
       musicList.innerHTML = "";
 
@@ -158,16 +147,15 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     } catch (error) {
       console.error("Music loading error:", error);
-
-      musicList.textContent =
-        "میوزک لوڈ نہیں ہوسکا۔ Firebase Rules چیک کریں۔";
+      musicList.textContent = "میوزک لوڈ نہیں ہوسکا۔ Firebase Rules چیک کریں۔";
     }
   }
 
-  // بیرونی MP3 لنک محفوظ کریں
+  // نیا میوزک محفوظ کریں
   async function uploadMusic(event) {
-
     event.preventDefault();
+
+    if (!nameInput || !fileInput || !uploadButton) return;
 
     const musicName = nameInput.value.trim();
     const fileUrl = fileInput.value.trim();
@@ -178,10 +166,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
     if (!isValidAudioUrl(fileUrl)) {
-      showMessage(
-        "درست MP3 لنک درج کریں جو .mp3 پر ختم ہوتا ہو۔",
-        true
-      );
+      showMessage("درست MP3 لنک درج کریں جو .mp3 پر ختم ہوتا ہو۔", true);
       return;
     }
 
@@ -189,35 +174,22 @@ document.addEventListener("DOMContentLoaded", async function () {
       uploadButton.disabled = true;
       uploadButton.textContent = "محفوظ ہو رہا ہے...";
 
-      showMessage("میوزک محفوظ ہو رہا ہے...");
-
       await db.collection("tiktokMusic").add({
         name: musicName,
         fileUrl: fileUrl,
         active: true,
-        createdAt:
-          firebase.firestore.FieldValue.serverTimestamp()
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
 
       form.reset();
 
-      if (preview) {
-        preview.pause();
-        preview.removeAttribute("src");
-        preview.load();
-      }
-
-      showMessage("میوزک کا لنک کامیابی سے محفوظ ہوگیا۔");
+      showMessage("میوزک کامیابی سے محفوظ ہوگیا۔");
 
       await loadMusic();
 
     } catch (error) {
       console.error("Music save error:", error);
-
-      showMessage(
-        "میوزک محفوظ نہیں ہوسکا۔ Firebase Rules چیک کریں۔",
-        true
-      );
+      showMessage("میوزک محفوظ نہیں ہوسکا۔ Firebase Rules چیک کریں۔", true);
 
     } finally {
       uploadButton.disabled = false;
@@ -225,34 +197,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
   }
 
-  // MP3 لنک کا پری ویو
-  fileInput?.addEventListener("input", function () {
-
-    const url = fileInput.value.trim();
-
-    if (!preview) return;
-
-    preview.pause();
-    preview.removeAttribute("src");
-
-    if (!url) {
-      preview.load();
-      return;
-    }
-
-    if (!isValidAudioUrl(url)) {
-      showMessage("درست MP3 لنک درج کریں۔", true);
-      preview.load();
-      return;
-    }
-
-    preview.src = url;
-    preview.load();
-
-    showMessage("میوزک پری ویو کے لیے تیار ہے۔");
-  });
-
-  // Firebase اور Admin تصدیق
+  // Firebase اور ایڈمن کی تصدیق
   try {
     await window.ShopApp.initFirebase();
 
@@ -265,7 +210,6 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
     auth.onAuthStateChanged(async function (user) {
-
       if (!user) {
         window.location.replace("admin-login.html");
         return;
@@ -277,10 +221,7 @@ document.addEventListener("DOMContentLoaded", async function () {
           .doc(user.uid)
           .get();
 
-        if (
-          !adminDoc.exists ||
-          adminDoc.data().active !== true
-        ) {
+        if (!adminDoc.exists || adminDoc.data().active !== true) {
           await auth.signOut();
           window.location.replace("admin-login.html");
           return;
@@ -290,7 +231,6 @@ document.addEventListener("DOMContentLoaded", async function () {
 
       } catch (error) {
         console.error("Admin verification error:", error);
-
         showMessage("ایڈمن کی تصدیق نہیں ہوسکی۔", true);
       }
     });
@@ -299,10 +239,8 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   } catch (error) {
     console.error("Firebase initialization error:", error);
-
     showMessage("Firebase کنکشن قائم نہیں ہوسکا۔", true);
   }
-
 });
 
 console.log("TikTok Shop Music Management Ready");

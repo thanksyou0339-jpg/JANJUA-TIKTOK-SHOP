@@ -1,49 +1,49 @@
 
-/* =====================================
-   JANJUA TIKTOK SHOP
-   Firebase Configuration
-   Existing Project: janjua-traders
-===================================== */
+const firebaseSDKs = [
+  "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",
+  "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js",
+  "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js",
+  "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"
+];
 
-// Firebase SDK
-document.write(
-  '<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"><\/script>' +
-  '<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"><\/script>' +
-  '<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"><\/script>' +
-  '<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"><\/script>'
-);
+window.firebaseReady = new Promise((resolve, reject) => {
+  function loadSDK(index) {
+    if (index >= firebaseSDKs.length) {
+      try {
+        const firebaseConfig = {
+          apiKey: "AIzaSyA8_4ArKXAdfKWZ5mi5DaT9qiayL3h_Yzw",
+          authDomain: "janjua-traders.firebaseapp.com",
+          projectId: "janjua-traders",
+          storageBucket: "janjua-traders.firebasestorage.app",
+          messagingSenderId: "154904774188",
+          appId: "1:154904774188:web:1830f9d533e77dae6a7389"
+        };
 
-// اپنے موجودہ Firebase پروجیکٹ کی اصل معلومات یہاں درج کریں
-const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "janjua-traders.firebaseapp.com",
-  projectId: "janjua-traders",
-  storageBucket: "YOUR_STORAGE_BUCKET",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID"
-};
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
 
-// Firebase شروع کریں
-if (typeof firebase !== "undefined") {
+        window.firebaseApp = firebase.app();
+        window.firebaseAuth = firebase.auth();
+        window.firebaseDB = firebase.firestore();
+        window.firebaseStorage = firebase.storage();
 
-  if (!firebase.apps.length) {
-    firebase.initializeApp(firebaseConfig);
+        resolve(window.firebaseApp);
+      } catch (error) {
+        reject(error);
+      }
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = firebaseSDKs[index];
+    script.onload = () => loadSDK(index + 1);
+    script.onerror = () => reject(
+      new Error("Firebase SDK load failed")
+    );
+
+    document.head.appendChild(script);
   }
 
-  // Firebase Services
-  window.firebaseApp = firebase.app();
-
-  window.firebaseAuth = firebase.auth();
-
-  window.firebaseDB = firebase.firestore();
-
-  window.firebaseStorage = firebase.storage();
-
-  console.log("JANJUA TIKTOK SHOP: Firebase Connected");
-
-} else {
-
-  console.error("Firebase SDK load نہیں ہو سکا۔");
-
-}
-
+  loadSDK(0);
+});

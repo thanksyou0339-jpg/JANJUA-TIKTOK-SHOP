@@ -1,0 +1,130 @@
+
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>شاپ سیٹنگز</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="main-header">
+    <div>
+      <h2 id="shopTitle">شاپ سیٹنگز</h2>
+      <p>اپنی آن لائن شاپ کی معلومات تبدیل کریں</p>
+    </div>
+    <a href="admin.html">ایڈمن پینل</a>
+  </header>
+
+  <main class="page-container">
+
+    <section class="settings-section">
+
+      <h1>شاپ کی سیٹنگز</h1>
+
+      <form id="shopSettingsForm">
+
+        <label for="shopNameInput">شاپ کا نام</label>
+        <input
+          type="text"
+          id="shopNameInput"
+          placeholder="اپنی شاپ کا نام لکھیں"
+          required>
+
+        <label for="shopTaglineInput">شاپ کا تعارف</label>
+        <input
+          type="text"
+          id="shopTaglineInput"
+          placeholder="شاپ کا مختصر تعارف">
+
+        <label for="shopLogoInput">لوگو کا لنک</label>
+        <input
+          type="url"
+          id="shopLogoInput"
+          placeholder="لوگو کا براہ راست لنک">
+
+        <div>
+          <p>لوگو کا پیش منظر</p>
+          <img
+            id="shopLogoPreview"
+            src=""
+            alt="شاپ لوگو"
+            style="display:none; max-width:150px; max-height:150px;">
+        </div>
+
+        <hr>
+
+        <h3>ویڈیو کی سیٹنگز</h3>
+
+        <label for="videoBrandNameInput">ویڈیو پر برانڈ کا نام</label>
+        <input
+          type="text"
+          id="videoBrandNameInput"
+          placeholder="برانڈ کا نام">
+
+        <label for="videoProductTitleInput">ویڈیو پر پروڈکٹ کا عنوان</label>
+        <input
+          type="text"
+          id="videoProductTitleInput"
+          placeholder="پروڈکٹ کا عنوان">
+
+        <hr>
+
+        <h3>رنگوں کی سیٹنگز</h3>
+
+        <label for="primaryColorInput">بنیادی رنگ</label>
+        <input
+          type="color"
+          id="primaryColorInput"
+          value="#101827">
+
+        <label for="accentColorInput">نمایاں رنگ</label>
+        <input
+          type="color"
+          id="accentColorInput"
+          value="#16a34a">
+
+        <hr>
+
+        <h3>دکھانے یا چھپانے کی سیٹنگز</h3>
+
+        <label>
+          <input type="checkbox" id="showShopName" checked>
+          شاپ کا نام دکھائیں
+        </label>
+
+        <label>
+          <input type="checkbox" id="showProductName" checked>
+          پروڈکٹ کا نام دکھائیں
+        </label>
+
+        <label>
+          <input type="checkbox" id="showProductPrice" checked>
+          پروڈکٹ کی قیمت دکھائیں
+        </label>
+
+        <button type="submit" id="saveSettingsBtn">
+          سیٹنگز محفوظ کریں
+        </button>
+
+        <p id="settingsMessage" role="status"></p>
+
+      </form>
+
+    </section>
+
+  </main>
+
+  <footer>
+    <p id="footerShopTitle">آن لائن شاپنگ</p>
+  </footer>
+
+  <script src="firebase-config.js"></script>
+  <script src="app.js"></script>
+  <script src="settings.js"></script>
+
+</body>
+</html>

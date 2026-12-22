@@ -1,1 +1,61 @@
-<a href="admin-orders.html" class="admin-card">
+
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>کسٹمر آرڈرز</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="main-header">
+    <div>
+      <h2 id="shopTitle">کسٹمر آرڈرز</h2>
+      <p>آرڈرز مینجمنٹ</p>
+    </div>
+    <a href="admin.html">ایڈمن پینل</a>
+  </header>
+
+  <main class="page-container">
+
+    <section class="admin-orders-section">
+
+      <h1>تمام کسٹمر آرڈرز</h1>
+
+      <input
+        type="search"
+        id="orderSearch"
+        placeholder="نام، موبائل یا آرڈر تلاش کریں">
+
+      <select id="orderStatusFilter">
+        <option value="all">تمام آرڈرز</option>
+        <option value="new">نئے آرڈرز</option>
+        <option value="confirmed">تصدیق شدہ</option>
+        <option value="shipped">بھیجے گئے</option>
+        <option value="completed">مکمل</option>
+        <option value="cancelled">منسوخ</option>
+      </select>
+
+      <div id="ordersContainer">
+        آرڈرز لوڈ ہو رہے ہیں...
+      </div>
+
+      <p id="ordersMessage" role="status"></p>
+
+    </section>
+
+  </main>
+
+  <footer>
+    <p id="footerShopTitle">آن لائن شاپنگ</p>
+  </footer>
+
+  <script src="firebase-config.js"></script>
+  <script src="app.js"></script>
+  <script src="orders.js"></script>
+
+</body>
+</html>

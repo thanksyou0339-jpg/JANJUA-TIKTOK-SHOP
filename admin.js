@@ -1,4 +1,3 @@
-
 /* =========================================
    JANJUA TIKTOK SHOP
    Admin Dashboard Security
@@ -12,18 +11,17 @@ document.addEventListener("DOMContentLoaded", async function () {
   try {
 
     // Firebase مکمل لوڈ ہونے کا انتظار
-    if (window.ShopApp?.initFirebase) {
-      await window.ShopApp.initFirebase();
-    } else {
-      await window.firebaseReady;
+    const connected = await window.ShopApp.initFirebase();
+
+    if (!connected) {
+      throw new Error("Firebase connection failed");
     }
 
-    const auth = window.firebaseAuth;
-    const db = window.firebaseDB;
+    const auth = window.ShopApp.auth;
+    const db = window.ShopApp.db;
 
     if (!auth || !db) {
-      showAdminMessage("Firebase کنکشن دستیاب نہیں۔");
-      return;
+      throw new Error("Firebase services unavailable");
     }
 
     // لاگ اِن اور ایڈمن کی اجازت چیک کریں
@@ -36,8 +34,9 @@ document.addEventListener("DOMContentLoaded", async function () {
 
       try {
 
+        // نیا TikTok Admin Collection
         const adminDoc = await db
-          .collection("admins")
+          .collection("tiktokAdmins")
           .doc(user.uid)
           .get();
 
@@ -129,4 +128,4 @@ function showAdminMessage(message) {
 
 }
 
-console.log("Admin Dashboard Security Ready");
+console.log("JANJUA TIKTOK SHOP Admin Dashboard Security Ready");

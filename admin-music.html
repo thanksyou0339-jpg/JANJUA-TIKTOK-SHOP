@@ -1,0 +1,71 @@
+
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>میوزک لائبریری</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="main-header">
+    <div>
+      <h2 id="shopTitle">میوزک لائبریری</h2>
+      <p>پروڈکٹ ویڈیوز کے لیے موسیقی</p>
+    </div>
+    <a href="admin.html">ایڈمن پینل</a>
+  </header>
+
+  <main class="page-container">
+
+    <section class="admin-music-section">
+
+      <h1>موسیقی شامل کریں</h1>
+
+      <form id="musicForm">
+
+        <label for="musicName">موسیقی کا نام</label>
+        <input
+          type="text"
+          id="musicName"
+          placeholder="موسیقی کا نام لکھیں"
+          required>
+
+        <label for="musicFile">MP3 فائل کا براہ راست لنک</label>
+        <input
+          type="url"
+          id="musicFile"
+          placeholder="https://example.com/music.mp3"
+          required>
+
+        <button type="submit" id="saveMusicBtn">
+          موسیقی محفوظ کریں
+        </button>
+
+      </form>
+
+      <h2>محفوظ شدہ موسیقی</h2>
+
+      <div id="musicList">
+        موسیقی لوڈ ہو رہی ہے...
+      </div>
+
+      <p id="musicMessage" role="status"></p>
+
+    </section>
+
+  </main>
+
+  <footer>
+    <p id="footerShopTitle">آن لائن شاپنگ</p>
+  </footer>
+
+  <script src="firebase-config.js"></script>
+  <script src="app.js"></script>
+  <script src="music.js"></script>
+
+</body>
+</html>

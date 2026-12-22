@@ -1,4 +1,3 @@
-
 /* =========================================
    JANJUA TIKTOK SHOP
    Single Product Details
@@ -15,8 +14,12 @@ async function loadSingleProduct() {
   const loading = document.getElementById("mediaLoading");
 
   try {
-    // Firebase تیار ہونے کا انتظار
-    await window.ShopApp.initFirebase();
+    // Firebase تیار کریں
+    const connected = await window.ShopApp.initFirebase();
+
+    if (!connected) {
+      throw new Error("Firebase connection failed");
+    }
 
     const productId = window.ShopApp.getProductId();
 
@@ -27,7 +30,7 @@ async function loadSingleProduct() {
 
     const product = await window.ShopApp.getProduct(productId);
 
-    if (!product) {
+    if (!product || product.active !== true) {
       showProductError("یہ پروڈکٹ دستیاب نہیں ہے۔");
       return;
     }
@@ -47,7 +50,8 @@ async function loadSingleProduct() {
       product.description || "مزید تفصیل دستیاب نہیں۔"
     );
 
-    const hasStock = product.stock === undefined ||
+    const hasStock =
+      product.stock === undefined ||
       product.stock === null ||
       Number(product.stock) > 0;
 
@@ -59,11 +63,15 @@ async function loadSingleProduct() {
     // پرانی قیمت
     const oldPrice = document.getElementById("productOldPrice");
 
-    if (oldPrice && Number(product.oldPrice) > 0) {
-      oldPrice.textContent =
-        window.ShopApp.formatPrice(product.oldPrice);
+    if (oldPrice) {
+      if (Number(product.oldPrice) > 0) {
+        oldPrice.textContent =
+          window.ShopApp.formatPrice(product.oldPrice);
 
-      oldPrice.style.display = "inline";
+        oldPrice.style.display = "inline";
+      } else {
+        oldPrice.style.display = "none";
+      }
     }
 
     // ویڈیو اور تصویر
@@ -190,10 +198,14 @@ async function loadProductMusic() {
   if (!select) return;
 
   try {
-    await window.ShopApp.initFirebase();
+    const connected = await window.ShopApp.initFirebase();
 
-    const snapshot = await window.firebaseDB
-      .collection("music")
+    if (!connected) {
+      throw new Error("Firebase connection failed");
+    }
+
+    const snapshot = await window.ShopApp.db
+      .collection("tiktokMusic")
       .where("active", "==", true)
       .get();
 
@@ -270,4 +282,4 @@ function setupMusicControls() {
   }
 }
 
-console.log("Product Details Ready");
+console.log("JANJUA TIKTOK SHOP Product Details Ready");

@@ -1,1 +1,118 @@
 
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+
+<title>Online Shopping</title>
+
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header class="main-header">
+
+  <div class="brand">
+    <h2 id="shopTitle">آپ کی آن لائن شاپ</h2>
+    <p id="shopTagline">آپ کی پسند، آپ کی شاپ</p>
+  </div>
+
+  <a href="admin-login.html" class="admin-link">
+    ایڈمن پینل
+  </a>
+
+</header>
+
+<section class="welcome-section">
+
+  <h1 id="welcomeTitle">خوش آمدید!</h1>
+
+  <p id="welcomeDescription">
+    ہماری بہترین مصنوعات دیکھیں اور گھر بیٹھے آرڈر کریں۔
+  </p>
+
+  <a href="products.html" class="primary-btn">
+    شاپنگ شروع کریں
+  </a>
+
+</section>
+
+<section class="search-section">
+
+  <input
+    type="search"
+    id="productSearch"
+    placeholder="اپنی پسند کی پروڈکٹ تلاش کریں..."
+  >
+
+</section>
+
+<section class="category-section">
+
+  <h3>پروڈکٹ کیٹیگریز</h3>
+
+  <div class="category-list">
+
+    <button onclick="showCategory('all')">تمام</button>
+    <button onclick="showCategory('electronics')">الیکٹرانکس</button>
+    <button onclick="showCategory('fashion')">فیشن</button>
+    <button onclick="showCategory('home')">گھریلو سامان</button>
+    <button onclick="showCategory('other')">دیگر</button>
+
+  </div>
+
+</section>
+
+<section class="products-section">
+
+  <div class="section-heading">
+    <h3>ہماری پروڈکٹس</h3>
+    <a href="products.html">تمام دیکھیں</a>
+  </div>
+
+  <div id="homeProducts" class="products-grid">
+
+    <div class="loading-message">
+      پروڈکٹس لوڈ ہو رہی ہیں...
+    </div>
+
+  </div>
+
+</section>
+
+<section class="video-shopping">
+
+  <h3>ویڈیو شاپنگ</h3>
+
+  <p>
+    پروڈکٹ کی ویڈیو دیکھیں، میوزک سنیں اور آرڈر کریں۔
+  </p>
+
+  <a href="products.html" class="primary-btn">
+    ویڈیوز دیکھیں
+  </a>
+
+</section>
+
+<footer class="main-footer">
+
+  <h3 id="footerShopTitle">آپ کی آن لائن شاپ</h3>
+
+  <p>آن لائن شاپنگ کا آسان طریقہ</p>
+
+  <a href="orders.html">اپنے آرڈرز دیکھیں</a>
+
+  <p>© 2026 All Rights Reserved</p>
+
+</footer>
+
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
+

@@ -5,15 +5,41 @@
 ========================================= */
 
 window.ShopApp = window.ShopApp || {};
+const ShopApp = window.ShopApp;
 
-// بنیادی Firebase چیک
-ShopApp.db = window.firebaseDB || null;
-ShopApp.auth = window.firebaseAuth || null;
-ShopApp.storage = window.firebaseStorage || null;
+// Firebase Ready
+ShopApp.ready = window.firebaseReady || Promise.resolve();
 
-// HTML میں محفوظ طریقے سے ٹیکسٹ لگائیں
+ShopApp.db = null;
+ShopApp.auth = null;
+ShopApp.storage = null;
+
+// Firebase تیار ہونے کا انتظار
+ShopApp.initFirebase = async function () {
+  try {
+    await ShopApp.ready;
+
+    ShopApp.db = window.firebaseDB;
+    ShopApp.auth = window.firebaseAuth;
+    ShopApp.storage = window.firebaseStorage;
+
+    if (!ShopApp.db || !ShopApp.auth || !ShopApp.storage) {
+      throw new Error("Firebase services unavailable");
+    }
+
+    console.log("Firebase Connected Successfully");
+    return true;
+
+  } catch (error) {
+    console.error("Firebase initialization error:", error);
+    return false;
+  }
+};
+
+// محفوظ ٹیکسٹ
 ShopApp.setText = function (id, value) {
   const element = document.getElementById(id);
+
   if (element && value !== undefined && value !== null) {
     element.textContent = value;
   }
@@ -25,12 +51,12 @@ ShopApp.formatPrice = function (price) {
   return "Rs. " + amount.toLocaleString("en-PK");
 };
 
-// URL سے پروڈکٹ ID حاصل کریں
+// URL سے پروڈکٹ ID
 ShopApp.getProductId = function () {
   return new URLSearchParams(window.location.search).get("id");
 };
 
-// Firebase سے شاپ سیٹنگز حاصل کریں
+// Firebase سے شاپ سیٹنگز
 ShopApp.getSettings = async function () {
   if (!ShopApp.db) return {};
 
@@ -50,7 +76,6 @@ ShopApp.getSettings = async function () {
 
 // شاپ سیٹنگز ویب سائٹ پر لگائیں
 ShopApp.applySettings = function (settings) {
-
   const shopName = settings.shopName || "Online Shopping";
   const tagline = settings.tagline || "";
 
@@ -58,16 +83,15 @@ ShopApp.applySettings = function (settings) {
   ShopApp.setText("footerShopTitle", shopName);
   ShopApp.setText("shopTagline", tagline);
 
-  // براؤزر ٹائٹل
   document.title = shopName;
 
   // شاپ لوگو
-  if (settings.logoUrl) {
-    document.querySelectorAll(".shop-logo").forEach(img => {
+  document.querySelectorAll(".shop-logo").forEach(img => {
+    if (settings.logoUrl) {
       img.src = settings.logoUrl;
       img.style.display = "block";
-    });
-  }
+    }
+  });
 
   // ویب سائٹ کے رنگ
   if (settings.primaryColor) {
@@ -85,20 +109,24 @@ ShopApp.applySettings = function (settings) {
   }
 };
 
-// تمام صفحات پر شاپ سیٹنگز لوڈ کریں
+// شاپ سیٹنگز لوڈ
 ShopApp.loadSettings = async function () {
+  await ShopApp.initFirebase();
+
   const settings = await ShopApp.getSettings();
   ShopApp.applySettings(settings);
+
   return settings;
 };
 
 // پروڈکٹ سرچ
 window.searchProducts = function (searchText, containerId) {
-
   const container = document.getElementById(containerId);
   if (!container) return;
 
-  const query = String(searchText || "").trim().toLowerCase();
+  const query = String(searchText || "")
+    .trim()
+    .toLowerCase();
 
   const cards = container.querySelectorAll(".product-card");
 
@@ -112,21 +140,19 @@ window.searchProducts = function (searchText, containerId) {
 
 // کیٹیگری فلٹر
 window.showCategory = function (category) {
-
   document.querySelectorAll(".product-card").forEach(card => {
-
     const cardCategory = card.dataset.category || "other";
 
     card.style.display =
       category === "all" || cardCategory === category
         ? ""
         : "none";
-
   });
 };
 
-// پروڈکٹ کی معلومات حاصل کریں
+// پروڈکٹ کی معلومات
 ShopApp.getProduct = async function (productId) {
+  await ShopApp.initFirebase();
 
   if (!ShopApp.db || !productId) return null;
 
@@ -149,30 +175,22 @@ ShopApp.getProduct = async function (productId) {
   }
 };
 
-// صفحہ شروع ہونے پر سیٹنگز لوڈ کریں
-document.addEventListener("DOMContentLoaded", function () {
+// صفحہ شروع ہونے پر
+document.addEventListener("DOMContentLoaded", async function () {
+  await ShopApp.loadSettings();
 
-  ShopApp.loadSettings();
-
-  // ہوم اور پروڈکٹ پیج سرچ
   const searchInput = document.getElementById("productSearch");
 
   if (searchInput) {
-
     searchInput.addEventListener("input", function () {
-
       const containerId =
         document.getElementById("homeProducts")
           ? "homeProducts"
           : "allProducts";
 
       window.searchProducts(this.value, containerId);
-
     });
-
   }
-
 });
 
 console.log("JANJUA TIKTOK SHOP App Started");
-

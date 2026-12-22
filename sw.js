@@ -1,5 +1,10 @@
 
-const CACHE_NAME = "janjua-tiktok-shop-v1";
+/* =========================================
+   JANJUA TIKTOK SHOP
+   Progressive Web App Service Worker
+========================================= */
+
+const CACHE_NAME = "janjua-tiktok-shop-v2";
 
 const APP_FILES = [
   "./",
@@ -26,86 +31,135 @@ const APP_FILES = [
   "./manifest.json"
 ];
 
-// Install
+// INSTALL
 self.addEventListener("install", event => {
+
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_FILES))
-      .catch(error => {
-        console.error("Cache install error:", error);
+      .then(async cache => {
+
+        for (const file of APP_FILES) {
+          try {
+            await cache.add(file);
+          } catch (error) {
+            console.warn("File cache skipped:", file, error);
+          }
+        }
+
       })
   );
 
   self.skipWaiting();
+
 });
 
-// Activate
+// ACTIVATE
 self.addEventListener("activate", event => {
+
   event.waitUntil(
+
     caches.keys().then(keys =>
+
       Promise.all(
         keys
           .filter(key => key !== CACHE_NAME)
           .map(key => caches.delete(key))
       )
-    )
+
+    ).then(() => self.clients.claim())
+
   );
 
-  self.clients.claim();
 });
 
-// Fetch
+// FETCH
 self.addEventListener("fetch", event => {
+
   const request = event.request;
+
+  if (request.method !== "GET") {
+    return;
+  }
+
   const url = new URL(request.url);
 
-  // Only handle this website's own files.
+  // صرف اپنی ویب سائٹ کی فائلیں
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  // Firebase API اور دیگر متحرک درخواستیں Cache نہ کریں
   if (
-    request.method !== "GET" ||
-    url.origin !== self.location.origin
+    url.pathname.includes("/__/") ||
+    url.pathname.includes("/api/") ||
+    url.pathname.includes("/firestore/") ||
+    url.pathname.includes("/storage/")
   ) {
     return;
   }
 
-  // HTML pages: network first, cached copy as fallback.
+  // HTML صفحات: پہلے Network، پھر Cache
   if (request.mode === "navigate") {
+
     event.respondWith(
+
       fetch(request)
         .then(response => {
+
           if (response.ok) {
+
             const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache =>
-              cache.put(request, copy)
-            );
+
+            caches.open(CACHE_NAME)
+              .then(cache => cache.put(request, copy));
+
           }
+
           return response;
+
         })
-        .catch(() =>
-          caches.match(request).then(cached =>
-            cached || caches.match("./index.html")
-          )
-        )
+        .catch(async () => {
+
+          const cached = await caches.match(request);
+
+          if (cached) return cached;
+
+          return caches.match("./index.html");
+
+        })
+
     );
 
     return;
   }
 
-  // Other local files: cache first.
+  // CSS اور JavaScript: پہلے Cache، پھر Network
   event.respondWith(
-    caches.match(request).then(cached => {
-      if (cached) return cached;
 
-      return fetch(request).then(response => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache =>
-            cache.put(request, copy)
-          );
-        }
+    caches.match(request)
+      .then(cached => {
 
-        return response;
-      });
-    })
+        if (cached) return cached;
+
+        return fetch(request).then(response => {
+
+          if (response.ok && response.type === "basic") {
+
+            const copy = response.clone();
+
+            caches.open(CACHE_NAME)
+              .then(cache => cache.put(request, copy));
+
+          }
+
+          return response;
+
+        });
+
+      })
+
   );
+
 });
 
+console.log("JANJUA TIKTOK SHOP Service Worker Ready");

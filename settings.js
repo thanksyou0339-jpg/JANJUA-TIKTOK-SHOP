@@ -1,6 +1,8 @@
+
 /* =========================================
    JANJUA TIKTOK SHOP
    Shop Settings Management
+   External Logo URL - No Firebase Storage
 ========================================= */
 
 document.addEventListener("DOMContentLoaded", async function () {
@@ -27,10 +29,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   let auth = null;
   let db = null;
-  let storage = null;
-
   let currentLogoUrl = "";
-  let previewObjectUrl = "";
 
   function showMessage(text, error = false) {
     if (message) {
@@ -39,16 +38,34 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
   }
 
-  // رنگ کی تصدیق
   function isValidColor(value) {
     return /^#[0-9A-Fa-f]{6}$/.test(value);
   }
 
+  // تصویر کے لنک کی تصدیق
+  function isValidImageUrl(value) {
+    try {
+      const url = new URL(value);
+
+      return (
+        url.protocol === "https:" ||
+        url.protocol === "http:"
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  // پرانے File Input کو URL Input بنائیں
+  if (logoInput) {
+    logoInput.type = "url";
+    logoInput.accept = "";
+    logoInput.placeholder = "لوگو کی تصویر کا مکمل لنک درج کریں";
+  }
+
   // موجودہ سیٹنگز لوڈ کریں
   async function loadShopSettings() {
-
     try {
-
       showMessage("سیٹنگز لوڈ ہو رہی ہیں...");
 
       const doc = await db
@@ -93,7 +110,6 @@ document.addEventListener("DOMContentLoaded", async function () {
       showMessage("شاپ کی سیٹنگز لوڈ ہوگئیں۔");
 
     } catch (error) {
-
       console.error("Settings loading error:", error);
 
       showMessage(
@@ -105,11 +121,9 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   // سیٹنگز محفوظ کریں
   async function saveShopSettings(event) {
-
     event.preventDefault();
 
     try {
-
       const shopName = nameInput.value.trim();
 
       if (!shopName) {
@@ -128,52 +142,26 @@ document.addEventListener("DOMContentLoaded", async function () {
         return;
       }
 
-      saveButton.disabled = true;
-      saveButton.textContent = "محفوظ ہو رہا ہے...";
+      const enteredLogoUrl = logoInput.value.trim();
+
+      if (
+        enteredLogoUrl &&
+        !isValidImageUrl(enteredLogoUrl)
+      ) {
+        showMessage("لوگو کا درست تصویر لنک درج کریں۔", true);
+        return;
+      }
+
+      if (saveButton) {
+        saveButton.disabled = true;
+        saveButton.textContent = "محفوظ ہو رہا ہے...";
+      }
 
       showMessage("سیٹنگز محفوظ ہو رہی ہیں...");
 
-      let logoUrl = currentLogoUrl;
-
-      const logoFile = logoInput.files[0];
-
-      if (logoFile) {
-
-        if (!logoFile.type.startsWith("image/")) {
-          showMessage("براہ کرم درست تصویر منتخب کریں۔", true);
-          return;
-        }
-
-        if (logoFile.size > 3 * 1024 * 1024) {
-          showMessage(
-            "لوگو کی تصویر 3 MB سے چھوٹی ہونی چاہیے۔",
-            true
-          );
-          return;
-        }
-
-        const safeName = logoFile.name.replace(
-          /[^a-zA-Z0-9._-]/g,
-          "_"
-        );
-
-        // الگ TikTok Shop Storage فولڈر
-        const filePath =
-          "tiktok-shop-logo/" + Date.now() + "_" + safeName;
-
-        const fileRef = storage
-          .ref()
-          .child(filePath);
-
-        await fileRef.put(logoFile, {
-          contentType: logoFile.type
-        });
-
-        logoUrl = await fileRef.getDownloadURL();
-      }
+      const logoUrl = enteredLogoUrl || currentLogoUrl;
 
       const settings = {
-
         shopName: shopName,
         tagline: taglineInput.value.trim(),
         logoUrl: logoUrl,
@@ -189,10 +177,9 @@ document.addEventListener("DOMContentLoaded", async function () {
         showProductPrice: showProductPrice.checked,
 
         updatedAt:
-          window.firebaseApp.firestore.FieldValue.serverTimestamp()
+          firebase.firestore.FieldValue.serverTimestamp()
       };
 
-      // نئی TikTok Shop Settings collection
       await db.collection("tiktokShopSettings")
         .doc("main")
         .set(settings, { merge: true });
@@ -209,7 +196,6 @@ document.addEventListener("DOMContentLoaded", async function () {
       );
 
     } catch (error) {
-
       console.error("Settings save error:", error);
 
       showMessage(
@@ -218,42 +204,49 @@ document.addEventListener("DOMContentLoaded", async function () {
       );
 
     } finally {
-
-      saveButton.disabled = false;
-      saveButton.textContent = "سیٹنگز محفوظ کریں";
-
+      if (saveButton) {
+        saveButton.disabled = false;
+        saveButton.textContent = "سیٹنگز محفوظ کریں";
+      }
     }
   }
 
-  // Firebase کنکشن
-  try {
+  // لوگو کا پری ویو
+  logoInput?.addEventListener("input", function () {
+    const url = logoInput.value.trim();
 
-    if (window.ShopApp?.initFirebase) {
-      await window.ShopApp.initFirebase();
-    } else {
-      await window.firebaseReady;
+    if (!url || !logoPreview) return;
+
+    if (!isValidImageUrl(url)) {
+      showMessage("درست تصویر کا لنک درج کریں۔", true);
+      return;
     }
 
-    auth = window.ShopApp?.auth || window.firebaseAuth;
-    db = window.ShopApp?.db || window.firebaseDB;
-    storage = window.ShopApp?.storage || window.firebaseStorage;
+    logoPreview.src = url;
+    logoPreview.style.display = "block";
 
-    if (!auth || !db || !storage) {
+    showMessage("لوگو کا پری ویو تیار ہے۔");
+  });
+
+  // Firebase اور ایڈمن کی تصدیق
+  try {
+    await window.ShopApp.initFirebase();
+
+    auth = window.ShopApp.auth;
+    db = window.ShopApp.db;
+
+    if (!auth || !db) {
       showMessage("Firebase کنکشن دستیاب نہیں۔", true);
       return;
     }
 
-    // ایڈمن کی تصدیق
     auth.onAuthStateChanged(async function (user) {
-
       if (!user) {
         window.location.replace("admin-login.html");
         return;
       }
 
       try {
-
-        // نئی TikTok Admin collection
         const adminDoc = await db
           .collection("tiktokAdmins")
           .doc(user.uid)
@@ -263,9 +256,7 @@ document.addEventListener("DOMContentLoaded", async function () {
           !adminDoc.exists ||
           adminDoc.data().active !== true
         ) {
-
           await auth.signOut();
-
           window.location.replace("admin-login.html");
           return;
         }
@@ -273,7 +264,6 @@ document.addEventListener("DOMContentLoaded", async function () {
         await loadShopSettings();
 
       } catch (error) {
-
         console.error("Admin verification error:", error);
 
         showMessage(
@@ -285,40 +275,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     form?.addEventListener("submit", saveShopSettings);
 
-    // لوگو کا پری ویو
-    logoInput?.addEventListener("change", function () {
-
-      const file = logoInput.files[0];
-
-      if (!file || !logoPreview) return;
-
-      if (!file.type.startsWith("image/")) {
-        showMessage("درست تصویر منتخب کریں۔", true);
-        logoInput.value = "";
-        return;
-      }
-
-      if (file.size > 3 * 1024 * 1024) {
-        showMessage("تصویر 3 MB سے چھوٹی ہونی چاہیے۔", true);
-        logoInput.value = "";
-        return;
-      }
-
-      if (previewObjectUrl) {
-        URL.revokeObjectURL(previewObjectUrl);
-      }
-
-      previewObjectUrl = URL.createObjectURL(file);
-
-      logoPreview.src = previewObjectUrl;
-      logoPreview.style.display = "block";
-
-      showMessage("لوگو کا پری ویو تیار ہے۔");
-
-    });
-
   } catch (error) {
-
     console.error("Firebase initialization error:", error);
 
     showMessage(
@@ -329,4 +286,4 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 });
 
-console.log("TikTok Shop Settings Management Ready");l
+console.log("TikTok Shop Settings Management Ready");

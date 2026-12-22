@@ -1,66 +1,109 @@
 
-# Online Shopping & Video Order System
+# JANJUA TIKTOK SHOP
+## Online Video Shopping & Order Management System
 
-A mobile-friendly online shopping website with product videos, customer orders, admin dashboard and music management.
+A mobile-friendly Urdu RTL video shopping website with product videos, customer orders, admin dashboard, music management and customizable branding.
 
-## Features
+## Website
 
-- Online product listing
+https://thanksyou0339-jpg.github.io/JANJUA-TIKTOK-SHOP/
+
+## Main Features
+
 - Product images and videos
+- Online product listing
 - Customer order form
 - Customer order management
-- Admin login
+- Admin login and dashboard
 - Product management
 - Music upload and management
-- Shop name and logo settings
-- Custom colors and video branding
+- Shop name and tagline settings
+- Shop logo upload
+- Custom website colors
+- Video branding settings
 - Mobile-friendly design
-- PWA support
+- Progressive Web App (PWA) support
 
 ## Technology
 
-- HTML
-- CSS
+- HTML5
+- CSS3
 - JavaScript
 - Firebase Authentication
 - Firebase Firestore
 - Firebase Storage
 - GitHub Pages
 
-## Firebase Setup
+## Firebase Project
 
-This project uses the existing Firebase project:
+This project reuses the existing Firebase project:
 
-janjua-traders
+`janjua-traders`
 
-Before running the website:
+A new Firebase project is not required.
 
-1. Add your Firebase Web App configuration in firebase-config.js.
-2. Enable Email/Password authentication.
-3. Configure Firestore.
-4. Configure Firebase Storage.
-5. Create an admin account.
-6. Create an admins collection document using the admin user's UID.
-7. Set the document field:
+## Firebase Configuration
 
-active: true
+Firebase Web App configuration is stored in:
+
+`firebase-config.js`
+
+Required Firebase services:
+
+1. Firebase Authentication
+2. Cloud Firestore
+3. Firebase Storage
+
+Enable Email/Password authentication.
+
+## Admin Setup
+
+1. Create an admin account in Firebase Authentication.
+2. Copy the admin user's UID.
+3. Open Firestore Database.
+4. Create a collection named `admins`.
+5. Create a document using the admin UID.
+6. Add this field:
+
+`active: true`
+
+Only authorized administrators should access the admin dashboard.
 
 ## Important Security
 
-Configure Firestore Security Rules and Firebase Storage Rules before accepting real customer orders.
+Before accepting real customer orders:
 
-Supplier links and private supplier information must remain admin-only.
+- Configure Firestore Security Rules.
+- Configure Firebase Storage Rules.
+- Allow only authorized admins to manage products and settings.
+- Protect customer order records.
+- Keep supplier links and private supplier information admin-only.
+- Never use unrestricted public write permissions.
 
-## Website Deployment
+Frontend admin checks alone do not secure Firebase data. Firebase Rules are essential.
 
-1. Upload all project files to the GitHub repository.
-2. Open repository Settings.
+## GitHub Pages Deployment
+
+1. Open the GitHub repository.
+2. Go to Settings.
 3. Open Pages.
 4. Select Deploy from a branch.
-5. Select the main branch and root folder.
-6. Save and wait for deployment.
+5. Select the `main` branch.
+6. Select the root folder `/`.
+7. Save and wait for deployment.
+
+## Project Files
+
+All project files are kept in the repository root for easy management.
+
+## Important Notes
+
+- The website uses the existing `janjua-traders` Firebase project.
+- Shop and company branding can be changed manually from admin settings.
+- Upload only music and media that you own or have permission to use.
+- Product availability and stock should be managed by the administrator.
 
 ## Project
 
+JANJUA TIKTOK SHOP  
 Online Video Shopping and Order Management System.
-

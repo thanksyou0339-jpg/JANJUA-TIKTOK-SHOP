@@ -25,10 +25,29 @@
 
       <h1>تمام کسٹمر آرڈرز</h1>
 
+      <div class="order-summary">
+
+        <div>
+          <h3>کل آرڈرز</h3>
+          <strong id="totalOrders">0</strong>
+        </div>
+
+        <div>
+          <h3>نئے آرڈرز</h3>
+          <strong id="newOrders">0</strong>
+        </div>
+
+        <div>
+          <h3>مکمل آرڈرز</h3>
+          <strong id="completedOrders">0</strong>
+        </div>
+
+      </div>
+
       <input
         type="search"
         id="orderSearch"
-        placeholder="نام، موبائل یا آرڈر تلاش کریں">
+        placeholder="نام، موبائل یا پروڈکٹ تلاش کریں">
 
       <select id="orderStatusFilter">
         <option value="all">تمام آرڈرز</option>
@@ -39,7 +58,7 @@
         <option value="cancelled">منسوخ</option>
       </select>
 
-      <div id="ordersContainer">
+      <div id="ordersList">
         آرڈرز لوڈ ہو رہے ہیں...
       </div>
 

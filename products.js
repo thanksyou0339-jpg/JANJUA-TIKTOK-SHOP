@@ -16,17 +16,27 @@ async function loadAllProducts() {
 
   if (!container) return;
 
-  container.innerHTML = "<p>مصنوعات لوڈ ہو رہی ہیں...</p>";
-
-  if (!window.firebaseDB) {
-    container.innerHTML =
-      "<p>Firebase کنکشن دستیاب نہیں۔</p>";
-    return;
-  }
+  container.textContent = "مصنوعات لوڈ ہو رہی ہیں...";
 
   try {
+    // Firebase Ready کا انتظار
+    if (window.ShopApp && window.ShopApp.initFirebase) {
+      const connected = await window.ShopApp.initFirebase();
 
-    const snapshot = await window.firebaseDB
+      if (!connected) {
+        throw new Error("Firebase connection failed");
+      }
+    } else {
+      await window.firebaseReady;
+    }
+
+    const db = window.firebaseDB;
+
+    if (!db) {
+      throw new Error("Firebase database unavailable");
+    }
+
+    const snapshot = await db
       .collection("products")
       .where("active", "==", true)
       .get();
@@ -40,7 +50,6 @@ async function loadAllProducts() {
       });
     });
 
-    // صرف فعال مصنوعات دکھائیں
     renderProducts(products, container);
 
     const count = document.getElementById("productCount");
@@ -57,14 +66,11 @@ async function loadAllProducts() {
     }
 
   } catch (error) {
-
     console.error("Products Error:", error);
 
-    container.innerHTML =
-      "<p>مصنوعات حاصل نہیں ہو سکیں۔ دوبارہ کوشش کریں۔</p>";
-
+    container.textContent =
+      "مصنوعات حاصل نہیں ہو سکیں۔ انٹرنیٹ اور Firebase کنکشن چیک کریں۔";
   }
-
 }
 
 // مصنوعات کے کارڈز تیار کریں
@@ -73,28 +79,20 @@ function renderProducts(products, container) {
   container.innerHTML = "";
 
   if (!products.length) {
-    container.innerHTML =
-      "<p>ابھی کوئی پروڈکٹ دستیاب نہیں ہے۔</p>";
+    container.textContent =
+      "ابھی کوئی پروڈکٹ دستیاب نہیں ہے۔";
     return;
   }
 
   products.forEach(product => {
 
     const card = document.createElement("article");
-
     card.className = "product-card";
 
-    card.dataset.category =
-      product.category || "other";
-
-    const title = document.createElement("h3");
-    title.textContent = product.name || "بغیر نام کی پروڈکٹ";
-
-    const price = document.createElement("strong");
-    price.textContent =
-      window.ShopApp.formatPrice(product.price);
+    card.dataset.category = product.category || "other";
 
     const media = document.createElement("div");
+    media.className = "product-media";
 
     if (product.videoUrl) {
 
@@ -117,12 +115,22 @@ function renderProducts(products, container) {
 
       media.appendChild(image);
 
+    } else {
+      media.textContent = "تصویر دستیاب نہیں";
     }
 
-    const description = document.createElement("p");
+    const title = document.createElement("h3");
+    title.textContent = product.name || "بغیر نام کی پروڈکٹ";
 
-    description.textContent =
-      product.description || "";
+    const price = document.createElement("strong");
+
+    price.textContent =
+      window.ShopApp
+        ? window.ShopApp.formatPrice(product.price)
+        : "Rs. " + Number(product.price || 0).toLocaleString("en-PK");
+
+    const description = document.createElement("p");
+    description.textContent = product.description || "";
 
     const link = document.createElement("a");
 
@@ -139,8 +147,7 @@ function renderProducts(products, container) {
     card.appendChild(link);
 
     container.appendChild(card);
-
   });
-
 }
 
+console.log("Products Listing Ready");

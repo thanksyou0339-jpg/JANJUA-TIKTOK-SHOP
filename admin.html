@@ -1,1 +1,83 @@
 
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>ایڈمن پینل</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="main-header">
+    <div>
+      <h2 id="shopTitle">ایڈمن پینل</h2>
+      <p>شاپ مینجمنٹ سسٹم</p>
+    </div>
+    <a href="index.html">ویب سائٹ دیکھیں</a>
+  </header>
+
+  <main class="page-container">
+
+    <section class="admin-dashboard">
+
+      <h1>ایڈمن ڈیش بورڈ</h1>
+      <p>اپنی آن لائن شاپ کو یہاں سے کنٹرول کریں۔</p>
+
+      <div class="admin-menu">
+
+        <a href="products.html" class="admin-card">
+          <span>📦</span>
+          <h3>مصنوعات دیکھیں</h3>
+          <p>تمام مصنوعات کی فہرست</p>
+        </a>
+
+        <a href="admin-login.html" class="admin-card">
+          <span>➕</span>
+          <h3>پروڈکٹ مینجمنٹ</h3>
+          <p>نئی مصنوعات شامل اور تبدیل کریں</p>
+        </a>
+
+        <a href="orders.html" class="admin-card">
+          <span>🛒</span>
+          <h3>کسٹمر آرڈرز</h3>
+          <p>گاہکوں کے آرڈرز دیکھیں</p>
+        </a>
+
+        <a href="music.html" class="admin-card">
+          <span>🎵</span>
+          <h3>میوزک لائبریری</h3>
+          <p>ویڈیوز کے لیے موسیقی</p>
+        </a>
+
+        <a href="settings.html" class="admin-card">
+          <span>⚙️</span>
+          <h3>شاپ سیٹنگز</h3>
+          <p>نام، لوگو اور رنگ تبدیل کریں</p>
+        </a>
+
+      </div>
+
+      <button type="button" id="adminLogoutBtn">
+        ایڈمن لاگ آؤٹ
+      </button>
+
+      <p id="adminMessage" role="status"></p>
+
+    </section>
+
+  </main>
+
+  <footer>
+    <p id="footerShopTitle">آن لائن شاپنگ</p>
+  </footer>
+
+  <script src="firebase-config.js"></script>
+  <script src="app.js"></script>
+  <script src="admin.js"></script>
+
+</body>
+</html>
+

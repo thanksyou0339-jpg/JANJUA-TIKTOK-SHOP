@@ -1,1 +1,112 @@
 
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>آرڈر فارم</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="main-header">
+    <div>
+      <h2 id="shopTitle">آن لائن شاپنگ</h2>
+      <p id="shopTagline">خوش آمدید</p>
+    </div>
+    <a href="index.html">ہوم</a>
+  </header>
+
+  <main class="page-container">
+
+    <section class="order-section">
+
+      <h1>اپنا آرڈر مکمل کریں</h1>
+
+      <div class="order-product-info">
+        <h3>آپ کی منتخب کردہ پروڈکٹ</h3>
+        <p id="orderProductName">پروڈکٹ لوڈ ہو رہی ہے...</p>
+        <p id="orderProductPrice"></p>
+      </div>
+
+      <form id="customerOrderForm">
+
+        <label for="customerName">آپ کا مکمل نام</label>
+        <input
+          type="text"
+          id="customerName"
+          name="customerName"
+          placeholder="اپنا نام لکھیں"
+          required>
+
+        <label for="customerPhone">موبائل نمبر</label>
+        <input
+          type="tel"
+          id="customerPhone"
+          name="customerPhone"
+          placeholder="03XXXXXXXXX"
+          inputmode="tel"
+          required>
+
+        <label for="customerCity">شہر</label>
+        <input
+          type="text"
+          id="customerCity"
+          name="customerCity"
+          placeholder="اپنا شہر لکھیں"
+          required>
+
+        <label for="customerAddress">مکمل گھر کا پتہ</label>
+        <textarea
+          id="customerAddress"
+          name="customerAddress"
+          rows="3"
+          placeholder="گھر، گلی، محلہ اور مکمل پتہ لکھیں"
+          required></textarea>
+
+        <label for="orderQuantity">مقدار</label>
+        <input
+          type="number"
+          id="orderQuantity"
+          name="quantity"
+          min="1"
+          value="1"
+          required>
+
+        <label for="customerNote">اضافی ہدایات (اختیاری)</label>
+        <textarea
+          id="customerNote"
+          name="customerNote"
+          rows="2"
+          placeholder="اگر کوئی خاص ہدایت ہو تو لکھیں"></textarea>
+
+        <div class="order-total">
+          <span>کل رقم:</span>
+          <strong id="orderTotal">حساب ہو رہا ہے...</strong>
+        </div>
+
+        <button type="submit" id="submitOrderBtn">
+          آرڈر جمع کروائیں
+        </button>
+
+        <p id="orderMessage" role="status"></p>
+
+      </form>
+
+    </section>
+
+  </main>
+
+  <footer>
+    <p id="footerShopTitle">آن لائن شاپنگ</p>
+  </footer>
+
+  <script src="firebase-config.js"></script>
+  <script src="app.js"></script>
+  <script src="order.js"></script>
+
+</body>
+</html>
+

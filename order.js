@@ -12,7 +12,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
 // آرڈر پیج شروع کریں
 async function initializeOrderPage() {
-
   try {
     await window.ShopApp.initFirebase();
 
@@ -26,7 +25,8 @@ async function initializeOrderPage() {
     selectedOrderProduct =
       await window.ShopApp.getProduct(productId);
 
-    if (!selectedOrderProduct) {
+    if (!selectedOrderProduct ||
+        selectedOrderProduct.active !== true) {
       showOrderMessage("پروڈکٹ دستیاب نہیں ہے۔");
       return;
     }
@@ -51,7 +51,10 @@ async function initializeOrderPage() {
       document.getElementById("customerOrderForm");
 
     if (form) {
-      form.addEventListener("submit", submitCustomerOrder);
+      form.addEventListener(
+        "submit",
+        submitCustomerOrder
+      );
     }
 
   } catch (error) {
@@ -62,11 +65,13 @@ async function initializeOrderPage() {
 
 // پروڈکٹ کی معلومات
 function updateOrderProductInfo() {
-
   const product = selectedOrderProduct;
 
-  const name = document.getElementById("orderProductName");
-  const price = document.getElementById("orderProductPrice");
+  const name =
+    document.getElementById("orderProductName");
+
+  const price =
+    document.getElementById("orderProductPrice");
 
   if (name) {
     name.textContent = product.name || "پروڈکٹ";
@@ -80,7 +85,6 @@ function updateOrderProductInfo() {
 
 // کل رقم کا حساب
 function calculateOrderTotal() {
-
   if (!selectedOrderProduct) return;
 
   const quantityInput =
@@ -110,7 +114,6 @@ function calculateOrderTotal() {
 
 // آرڈر جمع کروائیں
 async function submitCustomerOrder(event) {
-
   event.preventDefault();
 
   const submitButton =
@@ -122,6 +125,10 @@ async function submitCustomerOrder(event) {
   }
 
   try {
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.textContent = "آرڈر محفوظ ہو رہا ہے...";
+    }
 
     await window.ShopApp.initFirebase();
 
@@ -149,13 +156,11 @@ async function submitCustomerOrder(event) {
     const quantity =
       Number(document.getElementById("orderQuantity").value);
 
-    // ضروری معلومات
     if (!customerName || !customerCity || !customerAddress) {
       showOrderMessage("تمام ضروری معلومات درج کریں۔");
       return;
     }
 
-    // پاکستانی موبائل نمبر
     const phonePattern = /^03[0-9]{9}$/;
 
     if (!phonePattern.test(customerPhone)) {
@@ -170,16 +175,9 @@ async function submitCustomerOrder(event) {
       return;
     }
 
-    const price = Number(selectedOrderProduct.price);
-
-    if (!Number.isFinite(price) || price <= 0) {
-      showOrderMessage("پروڈکٹ کی قیمت درست نہیں۔");
-      return;
-    }
-
-    // تازہ اسٹاک چیک
+    // تازہ پروڈکٹ اور اسٹاک چیک
     const latestProduct = await db
-      .collection("products")
+      .collection("tiktokProducts")
       .doc(selectedOrderProduct.id)
       .get();
 
@@ -192,6 +190,13 @@ async function submitCustomerOrder(event) {
 
     if (latestData.active !== true) {
       showOrderMessage("یہ پروڈکٹ فی الحال دستیاب نہیں۔");
+      return;
+    }
+
+    const price = Number(latestData.price);
+
+    if (!Number.isFinite(price) || price <= 0) {
+      showOrderMessage("پروڈکٹ کی قیمت درست نہیں۔");
       return;
     }
 
@@ -224,25 +229,29 @@ async function submitCustomerOrder(event) {
         firebase.firestore.FieldValue.serverTimestamp()
     };
 
-    if (submitButton) {
-      submitButton.disabled = true;
-      submitButton.textContent = "آرڈر محفوظ ہو رہا ہے...";
-    }
-
     await db.collection("orders").add(orderData);
 
     showOrderMessage(
       "آپ کا آرڈر کامیابی سے جمع ہوگیا۔ شکریہ!"
     );
 
-    document.getElementById("customerOrderForm").reset();
+    const form =
+      document.getElementById("customerOrderForm");
 
-    document.getElementById("orderQuantity").value = 1;
+    if (form) {
+      form.reset();
+    }
+
+    const quantityInput =
+      document.getElementById("orderQuantity");
+
+    if (quantityInput) {
+      quantityInput.value = "1";
+    }
 
     calculateOrderTotal();
 
   } catch (error) {
-
     console.error("Order submission error:", error);
 
     showOrderMessage(
@@ -250,19 +259,17 @@ async function submitCustomerOrder(event) {
     );
 
   } finally {
-
     if (submitButton) {
       submitButton.disabled = false;
       submitButton.textContent = "آرڈر جمع کروائیں";
     }
-
   }
 }
 
 // پیغام دکھائیں
 function showOrderMessage(message) {
-
-  const element = document.getElementById("orderMessage");
+  const element =
+    document.getElementById("orderMessage");
 
   if (element) {
     element.textContent = message;

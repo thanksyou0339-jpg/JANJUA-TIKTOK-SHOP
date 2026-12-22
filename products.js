@@ -1,4 +1,3 @@
-
 /* =========================================
    JANJUA TIKTOK SHOP
    Products Listing
@@ -19,25 +18,22 @@ async function loadAllProducts() {
   container.textContent = "مصنوعات لوڈ ہو رہی ہیں...";
 
   try {
-    // Firebase Ready کا انتظار
-    if (window.ShopApp && window.ShopApp.initFirebase) {
-      const connected = await window.ShopApp.initFirebase();
+    // Firebase Ready
+    const connected = await window.ShopApp.initFirebase();
 
-      if (!connected) {
-        throw new Error("Firebase connection failed");
-      }
-    } else {
-      await window.firebaseReady;
+    if (!connected) {
+      throw new Error("Firebase connection failed");
     }
 
-    const db = window.firebaseDB;
+    const db = window.ShopApp.db;
 
     if (!db) {
       throw new Error("Firebase database unavailable");
     }
 
+    // نیا TikTok Products Collection
     const snapshot = await db
-      .collection("products")
+      .collection("tiktokProducts")
       .where("active", "==", true)
       .get();
 
@@ -125,9 +121,7 @@ function renderProducts(products, container) {
     const price = document.createElement("strong");
 
     price.textContent =
-      window.ShopApp
-        ? window.ShopApp.formatPrice(product.price)
-        : "Rs. " + Number(product.price || 0).toLocaleString("en-PK");
+      window.ShopApp.formatPrice(product.price);
 
     const description = document.createElement("p");
     description.textContent = product.description || "";
@@ -150,4 +144,4 @@ function renderProducts(products, container) {
   });
 }
 
-console.log("Products Listing Ready");
+console.log("JANJUA TIKTOK SHOP Products Ready");

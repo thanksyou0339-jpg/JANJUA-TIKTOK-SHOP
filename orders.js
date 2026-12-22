@@ -1,4 +1,3 @@
-
 /* =========================================
    JANJUA TIKTOK SHOP
    Admin Orders Management
@@ -35,7 +34,9 @@ document.addEventListener("DOMContentLoaded", async function () {
   }
 
   function formatDate(timestamp) {
-    if (!timestamp || !timestamp.toDate) return "تاریخ دستیاب نہیں";
+    if (!timestamp || !timestamp.toDate) {
+      return "تاریخ دستیاب نہیں";
+    }
 
     return timestamp.toDate().toLocaleString("ur-PK", {
       dateStyle: "medium",
@@ -125,7 +126,8 @@ document.addEventListener("DOMContentLoaded", async function () {
         : "";
 
       const date = document.createElement("p");
-      date.textContent = "آرڈر کی تاریخ: " + formatDate(order.createdAt);
+      date.textContent =
+        "آرڈر کی تاریخ: " + formatDate(order.createdAt);
 
       const statusLabel = document.createElement("label");
       statusLabel.textContent = "آرڈر اسٹیٹس: ";
@@ -161,12 +163,12 @@ document.addEventListener("DOMContentLoaded", async function () {
           saveButton.disabled = true;
           saveButton.textContent = "محفوظ ہو رہا ہے...";
 
-          await db.collection("orders")
+          await db.collection("tiktokOrders")
             .doc(order.id)
             .update({
               status: newStatus,
               updatedAt:
-                firebase.firestore.FieldValue.serverTimestamp()
+                window.firebaseApp.firestore.FieldValue.serverTimestamp()
             });
 
           order.status = newStatus;
@@ -213,7 +215,7 @@ document.addEventListener("DOMContentLoaded", async function () {
       showMessage("آرڈرز لوڈ ہو رہے ہیں...");
 
       const snapshot = await db
-        .collection("orders")
+        .collection("tiktokOrders")
         .get();
 
       allOrders = snapshot.docs.map(doc => ({
@@ -253,14 +255,14 @@ document.addEventListener("DOMContentLoaded", async function () {
   try {
 
     // Firebase مکمل لوڈ ہونے کا انتظار
-    if (window.ShopApp?.initFirebase) {
-      await window.ShopApp.initFirebase();
-    } else {
-      await window.firebaseReady;
+    const connected = await window.ShopApp.initFirebase();
+
+    if (!connected) {
+      throw new Error("Firebase connection failed");
     }
 
-    auth = window.firebaseAuth;
-    db = window.firebaseDB;
+    auth = window.ShopApp.auth;
+    db = window.ShopApp.db;
 
     if (!auth || !db) {
       showMessage("Firebase کنکشن دستیاب نہیں۔", true);
@@ -278,7 +280,7 @@ document.addEventListener("DOMContentLoaded", async function () {
       try {
 
         const adminDoc = await db
-          .collection("admins")
+          .collection("tiktokAdmins")
           .doc(user.uid)
           .get();
 
@@ -321,4 +323,4 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 });
 
-console.log("Admin Orders Management Ready");
+console.log("JANJUA TIKTOK SHOP Admin Orders Management Ready");

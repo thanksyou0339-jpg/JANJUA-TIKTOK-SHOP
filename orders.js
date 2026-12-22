@@ -1,3 +1,4 @@
+
 /* =========================================
    JANJUA TIKTOK SHOP
    Admin Orders Management
@@ -45,7 +46,6 @@ document.addEventListener("DOMContentLoaded", async function () {
   }
 
   function updateSummary() {
-
     const total = allOrders.length;
 
     const newCount = allOrders.filter(
@@ -66,14 +66,12 @@ document.addEventListener("DOMContentLoaded", async function () {
   }
 
   function renderOrders() {
-
     if (!ordersList) return;
 
     const search = (searchInput?.value || "").trim().toLowerCase();
     const filter = statusFilter?.value || "all";
 
     const filtered = allOrders.filter(order => {
-
       const searchable = [
         order.customerName,
         order.customerPhone,
@@ -97,7 +95,6 @@ document.addEventListener("DOMContentLoaded", async function () {
     }
 
     filtered.forEach(order => {
-
       const card = document.createElement("div");
       card.className = "order-card";
 
@@ -150,7 +147,6 @@ document.addEventListener("DOMContentLoaded", async function () {
       saveButton.textContent = "اسٹیٹس محفوظ کریں";
 
       saveButton.addEventListener("click", async function () {
-
         const newStatus = select.value;
 
         if (!statusNames[newStatus]) {
@@ -159,16 +155,15 @@ document.addEventListener("DOMContentLoaded", async function () {
         }
 
         try {
-
           saveButton.disabled = true;
           saveButton.textContent = "محفوظ ہو رہا ہے...";
 
-          await db.collection("tiktokOrders")
+          await db.collection("orders")
             .doc(order.id)
             .update({
               status: newStatus,
               updatedAt:
-                window.firebaseApp.firestore.FieldValue.serverTimestamp()
+                firebase.firestore.FieldValue.serverTimestamp()
             });
 
           order.status = newStatus;
@@ -179,7 +174,6 @@ document.addEventListener("DOMContentLoaded", async function () {
           showMessage("آرڈر کا اسٹیٹس محفوظ ہوگیا۔");
 
         } catch (error) {
-
           console.error("Order status update error:", error);
 
           showMessage(
@@ -190,7 +184,6 @@ document.addEventListener("DOMContentLoaded", async function () {
           saveButton.disabled = false;
           saveButton.textContent = "اسٹیٹس محفوظ کریں";
         }
-
       });
 
       statusLabel.appendChild(select);
@@ -209,13 +202,11 @@ document.addEventListener("DOMContentLoaded", async function () {
   }
 
   async function loadOrders() {
-
     try {
-
       showMessage("آرڈرز لوڈ ہو رہے ہیں...");
 
       const snapshot = await db
-        .collection("tiktokOrders")
+        .collection("orders")
         .get();
 
       allOrders = snapshot.docs.map(doc => ({
@@ -224,7 +215,6 @@ document.addEventListener("DOMContentLoaded", async function () {
       }));
 
       allOrders.sort((a, b) => {
-
         const dateA = a.createdAt?.toDate
           ? a.createdAt.toDate().getTime()
           : 0;
@@ -242,7 +232,6 @@ document.addEventListener("DOMContentLoaded", async function () {
       showMessage("آرڈرز کامیابی سے لوڈ ہوگئے۔");
 
     } catch (error) {
-
       console.error("Orders loading error:", error);
 
       showMessage(
@@ -253,13 +242,7 @@ document.addEventListener("DOMContentLoaded", async function () {
   }
 
   try {
-
-    // Firebase مکمل لوڈ ہونے کا انتظار
-    const connected = await window.ShopApp.initFirebase();
-
-    if (!connected) {
-      throw new Error("Firebase connection failed");
-    }
+    await window.ShopApp.initFirebase();
 
     auth = window.ShopApp.auth;
     db = window.ShopApp.db;
@@ -271,14 +254,12 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     // صرف منظور شدہ ایڈمن کو اجازت
     auth.onAuthStateChanged(async function (user) {
-
       if (!user) {
         window.location.replace("admin-login.html");
         return;
       }
 
       try {
-
         const adminDoc = await db
           .collection("tiktokAdmins")
           .doc(user.uid)
@@ -288,9 +269,7 @@ document.addEventListener("DOMContentLoaded", async function () {
           !adminDoc.exists ||
           adminDoc.data().active !== true
         ) {
-
           await auth.signOut();
-
           window.location.replace("admin-login.html");
           return;
         }
@@ -298,7 +277,6 @@ document.addEventListener("DOMContentLoaded", async function () {
         await loadOrders();
 
       } catch (error) {
-
         console.error("Admin verification error:", error);
 
         showMessage(
@@ -312,7 +290,6 @@ document.addEventListener("DOMContentLoaded", async function () {
     statusFilter?.addEventListener("change", renderOrders);
 
   } catch (error) {
-
     console.error("Firebase initialization error:", error);
 
     showMessage(
@@ -323,4 +300,5 @@ document.addEventListener("DOMContentLoaded", async function () {
 
 });
 
-console.log("JANJUA TIKTOK SHOP Admin Orders Management Ready");
+console.log("Admin Orders Management Ready");
+

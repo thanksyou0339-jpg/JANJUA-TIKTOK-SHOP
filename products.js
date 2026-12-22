@@ -1,6 +1,7 @@
 /* =========================================
    JANJUA TIKTOK SHOP
    Products Listing
+   No Firebase Storage Required
 ========================================= */
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -18,7 +19,7 @@ async function loadAllProducts() {
   container.textContent = "مصنوعات لوڈ ہو رہی ہیں...";
 
   try {
-    // Firebase Ready
+
     const connected = await window.ShopApp.initFirebase();
 
     if (!connected) {
@@ -27,11 +28,6 @@ async function loadAllProducts() {
 
     const db = window.ShopApp.db;
 
-    if (!db) {
-      throw new Error("Firebase database unavailable");
-    }
-
-    // نیا TikTok Products Collection
     const snapshot = await db
       .collection("tiktokProducts")
       .where("active", "==", true)
@@ -62,6 +58,7 @@ async function loadAllProducts() {
     }
 
   } catch (error) {
+
     console.error("Products Error:", error);
 
     container.textContent =
@@ -69,14 +66,12 @@ async function loadAllProducts() {
   }
 }
 
-// مصنوعات کے کارڈز تیار کریں
 function renderProducts(products, container) {
 
   container.innerHTML = "";
 
   if (!products.length) {
-    container.textContent =
-      "ابھی کوئی پروڈکٹ دستیاب نہیں ہے۔";
+    container.textContent = "ابھی کوئی پروڈکٹ دستیاب نہیں ہے۔";
     return;
   }
 
@@ -84,7 +79,6 @@ function renderProducts(products, container) {
 
     const card = document.createElement("article");
     card.className = "product-card";
-
     card.dataset.category = product.category || "other";
 
     const media = document.createElement("div");
@@ -112,6 +106,7 @@ function renderProducts(products, container) {
       media.appendChild(image);
 
     } else {
+
       media.textContent = "تصویر دستیاب نہیں";
     }
 
@@ -119,7 +114,6 @@ function renderProducts(products, container) {
     title.textContent = product.name || "بغیر نام کی پروڈکٹ";
 
     const price = document.createElement("strong");
-
     price.textContent =
       window.ShopApp.formatPrice(product.price);
 
@@ -141,6 +135,7 @@ function renderProducts(products, container) {
     card.appendChild(link);
 
     container.appendChild(card);
+
   });
 }
 

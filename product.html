@@ -1,1 +1,123 @@
 
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+
+<title>تمام پروڈکٹس</title>
+
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header class="main-header">
+
+  <a href="index.html" class="brand">
+    <h2 id="shopTitle">آپ کی آن لائن شاپ</h2>
+    <p>ہماری تمام مصنوعات</p>
+  </a>
+
+  <a href="admin-login.html" class="admin-link">
+    ایڈمن
+  </a>
+
+</header>
+
+<section class="welcome-section">
+
+  <h1>ہماری پروڈکٹ کلیکشن</h1>
+
+  <p>
+    اپنی پسند کی مصنوعات منتخب کریں۔
+  </p>
+
+</section>
+
+<section class="search-section">
+
+  <input
+    type="search"
+    id="productSearch"
+    placeholder="پروڈکٹ تلاش کریں..."
+  >
+
+</section>
+
+<section class="category-section">
+
+  <h3>کیٹیگری منتخب کریں</h3>
+
+  <div class="category-list">
+
+    <button onclick="showCategory('all')">تمام</button>
+
+    <button onclick="showCategory('electronics')">
+      الیکٹرانکس
+    </button>
+
+    <button onclick="showCategory('fashion')">
+      فیشن
+    </button>
+
+    <button onclick="showCategory('home')">
+      گھریلو سامان
+    </button>
+
+    <button onclick="showCategory('other')">
+      دیگر
+    </button>
+
+  </div>
+
+</section>
+
+<main class="products-section">
+
+  <div class="section-heading">
+
+    <h3>دستیاب مصنوعات</h3>
+
+    <span id="productCount">
+      پروڈکٹس لوڈ ہو رہی ہیں
+    </span>
+
+  </div>
+
+  <div id="allProducts" class="products-grid">
+
+    <div class="loading-message">
+      براہ کرم انتظار کریں...
+    </div>
+
+  </div>
+
+  <div id="noProducts" hidden>
+
+    <h3>فی الحال کوئی پروڈکٹ دستیاب نہیں۔</h3>
+
+    <p>بعد میں دوبارہ تشریف لائیں۔</p>
+
+  </div>
+
+</main>
+
+<footer class="main-footer">
+
+  <h3 id="footerShopTitle">آپ کی آن لائن شاپ</h3>
+
+  <a href="index.html">ہوم پیج</a>
+
+  <p>© 2026 All Rights Reserved</p>
+
+</footer>
+
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
+<script src="products.js"></script>
+
+</body>
+</html>
+

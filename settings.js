@@ -1,16 +1,21 @@
 
-document.addEventListener("DOMContentLoaded", function () {
-  const auth = window.firebaseAuth;
-  const db = window.firebaseDB;
-  const storage = window.firebaseStorage;
+/* =========================================
+   JANJUA TIKTOK SHOP
+   Shop Settings Management
+========================================= */
+
+document.addEventListener("DOMContentLoaded", async function () {
 
   const form = document.getElementById("shopSettingsForm");
+
   const nameInput = document.getElementById("shopNameInput");
   const taglineInput = document.getElementById("shopTaglineInput");
   const logoInput = document.getElementById("shopLogoInput");
   const logoPreview = document.getElementById("shopLogoPreview");
+
   const brandInput = document.getElementById("videoBrandNameInput");
   const productTitleInput = document.getElementById("videoProductTitleInput");
+
   const primaryColorInput = document.getElementById("primaryColorInput");
   const accentColorInput = document.getElementById("accentColorInput");
 
@@ -21,7 +26,12 @@ document.addEventListener("DOMContentLoaded", function () {
   const saveButton = document.getElementById("saveSettingsBtn");
   const message = document.getElementById("settingsMessage");
 
+  let auth = null;
+  let db = null;
+  let storage = null;
+
   let currentLogoUrl = "";
+  let previewObjectUrl = "";
 
   function showMessage(text, error = false) {
     if (message) {
@@ -30,22 +40,45 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
-  async function loadShopSettings() {
-    try {
-      const doc = await db.collection("shopSettings")
-        .doc("main").get();
+  // رنگ کی تصدیق
+  function isValidColor(value) {
+    return /^#[0-9A-Fa-f]{6}$/.test(value);
+  }
 
-      if (!doc.exists) return;
+  // موجودہ سیٹنگز لوڈ کریں
+  async function loadShopSettings() {
+
+    try {
+
+      showMessage("سیٹنگز لوڈ ہو رہی ہیں...");
+
+      const doc = await db
+        .collection("shopSettings")
+        .doc("main")
+        .get();
+
+      if (!doc.exists) {
+        showMessage("نئی شاپ سیٹنگز درج کریں۔");
+        return;
+      }
 
       const data = doc.data();
 
       nameInput.value = data.shopName || "";
       taglineInput.value = data.tagline || "";
+
       brandInput.value = data.videoBrandName || "";
       productTitleInput.value = data.videoProductTitle || "";
 
-      primaryColorInput.value = data.primaryColor || "#071629";
-      accentColorInput.value = data.accentColor || "#d6a63c";
+      primaryColorInput.value =
+        isValidColor(data.primaryColor)
+          ? data.primaryColor
+          : "#071629";
+
+      accentColorInput.value =
+        isValidColor(data.accentColor)
+          ? data.accentColor
+          : "#d6a63c";
 
       showShopName.checked = data.showShopName !== false;
       showProductName.checked = data.showProductName !== false;
@@ -58,17 +91,48 @@ document.addEventListener("DOMContentLoaded", function () {
         logoPreview.style.display = "block";
       }
 
+      showMessage("شاپ کی سیٹنگز لوڈ ہوگئیں۔");
+
     } catch (error) {
-      console.error(error);
-      showMessage("سیٹنگز لوڈ نہیں ہوسکیں۔", true);
+
+      console.error("Settings loading error:", error);
+
+      showMessage(
+        "سیٹنگز لوڈ نہیں ہوسکیں۔ Firebase Rules چیک کریں۔",
+        true
+      );
+
     }
   }
 
+  // سیٹنگز محفوظ کریں
   async function saveShopSettings(event) {
+
     event.preventDefault();
 
     try {
+
+      const shopName = nameInput.value.trim();
+
+      if (!shopName) {
+        showMessage("شاپ یا کمپنی کا نام درج کریں۔", true);
+        return;
+      }
+
+      const primaryColor = primaryColorInput.value;
+      const accentColor = accentColorInput.value;
+
+      if (
+        !isValidColor(primaryColor) ||
+        !isValidColor(accentColor)
+      ) {
+        showMessage("درست رنگ منتخب کریں۔", true);
+        return;
+      }
+
       saveButton.disabled = true;
+      saveButton.textContent = "محفوظ ہو رہا ہے...";
+
       showMessage("سیٹنگز محفوظ ہو رہی ہیں...");
 
       let logoUrl = currentLogoUrl;
@@ -76,96 +140,187 @@ document.addEventListener("DOMContentLoaded", function () {
       const logoFile = logoInput.files[0];
 
       if (logoFile) {
+
         if (!logoFile.type.startsWith("image/")) {
           showMessage("براہ کرم درست تصویر منتخب کریں۔", true);
           return;
         }
 
         if (logoFile.size > 3 * 1024 * 1024) {
-          showMessage("لوگو کی تصویر 3 MB سے چھوٹی ہونی چاہیے۔", true);
+          showMessage(
+            "لوگو کی تصویر 3 MB سے چھوٹی ہونی چاہیے۔",
+            true
+          );
           return;
         }
 
-        const fileName = "shop-logo/" + Date.now() + "_" +
-          logoFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const safeName = logoFile.name.replace(
+          /[^a-zA-Z0-9._-]/g,
+          "_"
+        );
 
-        const fileRef = storage.ref().child(fileName);
+        const filePath =
+          "shop-logo/" + Date.now() + "_" + safeName;
+
+        const fileRef = storage
+          .ref()
+          .child(filePath);
 
         await fileRef.put(logoFile);
+
         logoUrl = await fileRef.getDownloadURL();
       }
 
       const settings = {
-        shopName: nameInput.value.trim(),
+
+        shopName: shopName,
         tagline: taglineInput.value.trim(),
         logoUrl: logoUrl,
 
         videoBrandName: brandInput.value.trim(),
         videoProductTitle: productTitleInput.value.trim(),
 
-        primaryColor: primaryColorInput.value,
-        accentColor: accentColorInput.value,
+        primaryColor: primaryColor,
+        accentColor: accentColor,
 
         showShopName: showShopName.checked,
         showProductName: showProductName.checked,
         showProductPrice: showProductPrice.checked,
 
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        updatedAt:
+          firebase.firestore.FieldValue.serverTimestamp()
       };
 
       await db.collection("shopSettings")
-        .doc("main").set(settings, { merge: true });
+        .doc("main")
+        .set(settings, { merge: true });
 
       currentLogoUrl = logoUrl;
 
-      showMessage("شاپ کی سیٹنگز کامیابی سے محفوظ ہوگئیں۔");
+      showMessage(
+        "شاپ کی سیٹنگز کامیابی سے محفوظ ہوگئیں۔"
+      );
 
     } catch (error) {
-      console.error(error);
-      showMessage("سیٹنگز محفوظ نہیں ہوسکیں۔ Firebase Rules چیک کریں۔", true);
+
+      console.error("Settings save error:", error);
+
+      showMessage(
+        "سیٹنگز محفوظ نہیں ہوسکیں۔ Firebase Rules چیک کریں۔",
+        true
+      );
+
     } finally {
+
       saveButton.disabled = false;
+      saveButton.textContent = "سیٹنگز محفوظ کریں";
+
     }
   }
 
-  if (!auth || !db || !storage) {
-    showMessage("Firebase کنکشن دستیاب نہیں۔", true);
-    return;
-  }
+  // Firebase کنکشن
+  try {
 
-  auth.onAuthStateChanged(async function (user) {
-    if (!user) {
-      window.location.href = "admin-login.html";
+    if (window.ShopApp?.initFirebase) {
+      await window.ShopApp.initFirebase();
+    } else {
+      await window.firebaseReady;
+    }
+
+    auth = window.firebaseAuth;
+    db = window.firebaseDB;
+    storage = window.firebaseStorage;
+
+    if (!auth || !db || !storage) {
+      showMessage("Firebase کنکشن دستیاب نہیں۔", true);
       return;
     }
 
-    try {
-      const adminDoc = await db.collection("admins")
-        .doc(user.uid).get();
+    // ایڈمن کی تصدیق
+    auth.onAuthStateChanged(async function (user) {
 
-      if (!adminDoc.exists || adminDoc.data().active !== true) {
-        await auth.signOut();
-        window.location.href = "admin-login.html";
+      if (!user) {
+        window.location.replace("admin-login.html");
         return;
       }
 
-      await loadShopSettings();
+      try {
 
-    } catch (error) {
-      console.error(error);
-      showMessage("ایڈمن کی تصدیق نہیں ہوسکی۔", true);
-    }
-  });
+        const adminDoc = await db
+          .collection("admins")
+          .doc(user.uid)
+          .get();
 
-  form?.addEventListener("submit", saveShopSettings);
+        if (
+          !adminDoc.exists ||
+          adminDoc.data().active !== true
+        ) {
 
-  logoInput?.addEventListener("change", function () {
-    const file = logoInput.files[0];
+          await auth.signOut();
 
-    if (file && logoPreview) {
-      logoPreview.src = URL.createObjectURL(file);
+          window.location.replace("admin-login.html");
+          return;
+        }
+
+        await loadShopSettings();
+
+      } catch (error) {
+
+        console.error("Admin verification error:", error);
+
+        showMessage(
+          "ایڈمن کی تصدیق نہیں ہوسکی۔",
+          true
+        );
+
+      }
+    });
+
+    form?.addEventListener("submit", saveShopSettings);
+
+    // لوگو کا پری ویو
+    logoInput?.addEventListener("change", function () {
+
+      const file = logoInput.files[0];
+
+      if (!file || !logoPreview) return;
+
+      if (!file.type.startsWith("image/")) {
+        showMessage("درست تصویر منتخب کریں۔", true);
+        logoInput.value = "";
+        return;
+      }
+
+      if (file.size > 3 * 1024 * 1024) {
+        showMessage("تصویر 3 MB سے چھوٹی ہونی چاہیے۔", true);
+        logoInput.value = "";
+        return;
+      }
+
+      if (previewObjectUrl) {
+        URL.revokeObjectURL(previewObjectUrl);
+      }
+
+      previewObjectUrl = URL.createObjectURL(file);
+
+      logoPreview.src = previewObjectUrl;
       logoPreview.style.display = "block";
-    }
-  });
+
+      showMessage("لوگو کا پری ویو تیار ہے۔");
+
+    });
+
+  } catch (error) {
+
+    console.error("Firebase initialization error:", error);
+
+    showMessage(
+      "Firebase کنکشن قائم نہیں ہوسکا۔",
+      true
+    );
+
+  }
+
 });
 
+console.log("Shop Settings Management Ready");

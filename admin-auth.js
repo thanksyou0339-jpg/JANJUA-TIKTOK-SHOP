@@ -1,4 +1,3 @@
-
 /* =========================================
    JANJUA TIKTOK SHOP
    Admin Authentication
@@ -17,18 +16,17 @@ document.addEventListener("DOMContentLoaded", async function () {
   try {
 
     // Firebase مکمل لوڈ ہونے کا انتظار
-    if (window.ShopApp?.initFirebase) {
-      await window.ShopApp.initFirebase();
-    } else {
-      await window.firebaseReady;
+    const connected = await window.ShopApp.initFirebase();
+
+    if (!connected) {
+      throw new Error("Firebase connection failed");
     }
 
-    const auth = window.firebaseAuth;
-    const db = window.firebaseDB;
+    const auth = window.ShopApp.auth;
+    const db = window.ShopApp.db;
 
     if (!auth || !db) {
-      showLoginMessage("Firebase کنکشن دستیاب نہیں۔");
-      return;
+      throw new Error("Firebase services unavailable");
     }
 
     // پہلے سے لاگ اِن ایڈمن کی تصدیق
@@ -39,7 +37,7 @@ document.addEventListener("DOMContentLoaded", async function () {
       try {
 
         const adminDoc = await db
-          .collection("admins")
+          .collection("tiktokAdmins")
           .doc(user.uid)
           .get();
 
@@ -103,9 +101,9 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         const user = credential.user;
 
-        // Firestore میں ایڈمن کی اجازت چیک کریں
+        // نئے TikTok Admin Collection میں اجازت چیک
         const adminDoc = await db
-          .collection("admins")
+          .collection("tiktokAdmins")
           .doc(user.uid)
           .get();
 
@@ -185,4 +183,4 @@ function showLoginMessage(message) {
 
 }
 
-console.log("Admin Authentication Ready");
+console.log("JANJUA TIKTOK SHOP Admin Authentication Ready");

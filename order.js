@@ -10,45 +10,57 @@ document.addEventListener("DOMContentLoaded", function () {
   initializeOrderPage();
 });
 
+// آرڈر پیج شروع کریں
 async function initializeOrderPage() {
 
-  const productId = window.ShopApp.getProductId();
+  try {
+    await window.ShopApp.initFirebase();
 
-  if (!productId) {
-    showOrderMessage("پروڈکٹ منتخب نہیں کی گئی۔");
-    return;
+    const productId = window.ShopApp.getProductId();
+
+    if (!productId) {
+      showOrderMessage("پروڈکٹ منتخب نہیں کی گئی۔");
+      return;
+    }
+
+    selectedOrderProduct =
+      await window.ShopApp.getProduct(productId);
+
+    if (!selectedOrderProduct) {
+      showOrderMessage("پروڈکٹ دستیاب نہیں ہے۔");
+      return;
+    }
+
+    updateOrderProductInfo();
+
+    const quantityInput =
+      document.getElementById("orderQuantity");
+
+    if (quantityInput) {
+      quantityInput.min = "1";
+      quantityInput.value = "1";
+      quantityInput.addEventListener(
+        "input",
+        calculateOrderTotal
+      );
+    }
+
+    calculateOrderTotal();
+
+    const form =
+      document.getElementById("customerOrderForm");
+
+    if (form) {
+      form.addEventListener("submit", submitCustomerOrder);
+    }
+
+  } catch (error) {
+    console.error("Order initialization error:", error);
+    showOrderMessage("آرڈر پیج لوڈ نہیں ہوسکا۔");
   }
-
-  selectedOrderProduct =
-    await window.ShopApp.getProduct(productId);
-
-  if (!selectedOrderProduct) {
-    showOrderMessage("پروڈکٹ دستیاب نہیں ہے۔");
-    return;
-  }
-
-  // پروڈکٹ کی معلومات دکھائیں
-  updateOrderProductInfo();
-
-  // مقدار تبدیل ہونے پر رقم کا حساب
-  const quantityInput =
-    document.getElementById("orderQuantity");
-
-  if (quantityInput) {
-    quantityInput.addEventListener("input", calculateOrderTotal);
-  }
-
-  calculateOrderTotal();
-
-  // آرڈر فارم
-  const form = document.getElementById("customerOrderForm");
-
-  if (form) {
-    form.addEventListener("submit", submitCustomerOrder);
-  }
-
 }
 
+// پروڈکٹ کی معلومات
 function updateOrderProductInfo() {
 
   const product = selectedOrderProduct;
@@ -64,9 +76,9 @@ function updateOrderProductInfo() {
     price.textContent =
       window.ShopApp.formatPrice(product.price);
   }
-
 }
 
+// کل رقم کا حساب
 function calculateOrderTotal() {
 
   if (!selectedOrderProduct) return;
@@ -79,26 +91,24 @@ function calculateOrderTotal() {
 
   if (!quantityInput || !totalElement) return;
 
-  let quantity = Number(quantityInput.value);
+  const quantity = Number(quantityInput.value);
+  const price = Number(selectedOrderProduct.price || 0);
 
   if (!Number.isInteger(quantity) || quantity < 1) {
-    quantity = 1;
+    totalElement.textContent =
+      window.ShopApp.formatPrice(0);
+    return;
   }
-
-  const price = Number(selectedOrderProduct.price || 0);
 
   const total = price * quantity;
 
   totalElement.textContent =
     window.ShopApp.formatPrice(total);
 
-  return {
-    quantity,
-    total
-  };
-
+  return { quantity, total };
 }
 
+// آرڈر جمع کروائیں
 async function submitCustomerOrder(event) {
 
   event.preventDefault();
@@ -111,85 +121,115 @@ async function submitCustomerOrder(event) {
     return;
   }
 
-  if (!window.firebaseDB) {
-    showOrderMessage("Firebase کنکشن دستیاب نہیں۔");
-    return;
-  }
-
-  const customerName =
-    document.getElementById("customerName").value.trim();
-
-  const customerPhone =
-    document.getElementById("customerPhone").value.trim();
-
-  const customerCity =
-    document.getElementById("customerCity").value.trim();
-
-  const customerAddress =
-    document.getElementById("customerAddress").value.trim();
-
-  const customerNote =
-    document.getElementById("customerNote").value.trim();
-
-  const quantity =
-    Number(document.getElementById("orderQuantity").value);
-
-  const phonePattern = /^03[0-9]{9}$/;
-
-  if (!phonePattern.test(customerPhone)) {
-    showOrderMessage(
-      "درست پاکستانی موبائل نمبر درج کریں، مثلاً 03001234567"
-    );
-    return;
-  }
-
-  if (!Number.isInteger(quantity) || quantity < 1) {
-    showOrderMessage("درست مقدار درج کریں۔");
-    return;
-  }
-
-  const price = Number(selectedOrderProduct.price || 0);
-
-  const total = price * quantity;
-
-  if (Number(selectedOrderProduct.stock) < quantity) {
-    showOrderMessage("مطلوبہ مقدار اسٹاک میں دستیاب نہیں۔");
-    return;
-  }
-
-  const orderData = {
-
-    productId: selectedOrderProduct.id,
-
-    productName: selectedOrderProduct.name || "",
-
-    customerName,
-    customerPhone,
-    customerCity,
-    customerAddress,
-    customerNote,
-
-    quantity,
-    unitPrice: price,
-    totalAmount: total,
-
-    status: "new",
-
-    createdAt:
-      firebase.firestore.FieldValue.serverTimestamp()
-
-  };
-
   try {
+
+    await window.ShopApp.initFirebase();
+
+    const db = window.firebaseDB;
+
+    if (!db) {
+      throw new Error("Firebase database unavailable");
+    }
+
+    const customerName =
+      document.getElementById("customerName").value.trim();
+
+    const customerPhone =
+      document.getElementById("customerPhone").value.trim();
+
+    const customerCity =
+      document.getElementById("customerCity").value.trim();
+
+    const customerAddress =
+      document.getElementById("customerAddress").value.trim();
+
+    const customerNote =
+      document.getElementById("customerNote").value.trim();
+
+    const quantity =
+      Number(document.getElementById("orderQuantity").value);
+
+    // ضروری معلومات
+    if (!customerName || !customerCity || !customerAddress) {
+      showOrderMessage("تمام ضروری معلومات درج کریں۔");
+      return;
+    }
+
+    // پاکستانی موبائل نمبر
+    const phonePattern = /^03[0-9]{9}$/;
+
+    if (!phonePattern.test(customerPhone)) {
+      showOrderMessage(
+        "درست پاکستانی موبائل نمبر درج کریں، مثلاً 03001234567"
+      );
+      return;
+    }
+
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      showOrderMessage("درست مقدار درج کریں۔");
+      return;
+    }
+
+    const price = Number(selectedOrderProduct.price);
+
+    if (!Number.isFinite(price) || price <= 0) {
+      showOrderMessage("پروڈکٹ کی قیمت درست نہیں۔");
+      return;
+    }
+
+    // تازہ اسٹاک چیک
+    const latestProduct = await db
+      .collection("products")
+      .doc(selectedOrderProduct.id)
+      .get();
+
+    if (!latestProduct.exists) {
+      showOrderMessage("یہ پروڈکٹ اب دستیاب نہیں ہے۔");
+      return;
+    }
+
+    const latestData = latestProduct.data();
+
+    if (latestData.active !== true) {
+      showOrderMessage("یہ پروڈکٹ فی الحال دستیاب نہیں۔");
+      return;
+    }
+
+    if (
+      latestData.stock !== undefined &&
+      latestData.stock !== null &&
+      Number(latestData.stock) < quantity
+    ) {
+      showOrderMessage(
+        "مطلوبہ مقدار اسٹاک میں دستیاب نہیں۔"
+      );
+      return;
+    }
+
+    const total = price * quantity;
+
+    const orderData = {
+      productId: selectedOrderProduct.id,
+      productName: latestData.name || "",
+      customerName,
+      customerPhone,
+      customerCity,
+      customerAddress,
+      customerNote,
+      quantity,
+      unitPrice: price,
+      totalAmount: total,
+      status: "new",
+      createdAt:
+        firebase.firestore.FieldValue.serverTimestamp()
+    };
 
     if (submitButton) {
       submitButton.disabled = true;
       submitButton.textContent = "آرڈر محفوظ ہو رہا ہے...";
     }
 
-    await window.firebaseDB
-      .collection("orders")
-      .add(orderData);
+    await db.collection("orders").add(orderData);
 
     showOrderMessage(
       "آپ کا آرڈر کامیابی سے جمع ہوگیا۔ شکریہ!"
@@ -206,7 +246,7 @@ async function submitCustomerOrder(event) {
     console.error("Order submission error:", error);
 
     showOrderMessage(
-      "آرڈر جمع نہیں ہو سکا۔ براہ کرم دوبارہ کوشش کریں۔"
+      "آرڈر جمع نہیں ہوسکا۔ دوبارہ کوشش کریں۔"
     );
 
   } finally {
@@ -217,9 +257,9 @@ async function submitCustomerOrder(event) {
     }
 
   }
-
 }
 
+// پیغام دکھائیں
 function showOrderMessage(message) {
 
   const element = document.getElementById("orderMessage");
@@ -227,5 +267,6 @@ function showOrderMessage(message) {
   if (element) {
     element.textContent = message;
   }
-
 }
+
+console.log("Customer Order System Ready");

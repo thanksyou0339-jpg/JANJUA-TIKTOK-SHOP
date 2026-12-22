@@ -1,3 +1,4 @@
+
 /* =========================================
    JANJUA TIKTOK SHOP
    Admin Dashboard Security
@@ -5,17 +6,36 @@
 
 document.addEventListener("DOMContentLoaded", async function () {
 
-  // ابتدا میں ایڈمن پینل چھپائیں
+  // ابتدا میں ڈیش بورڈ چھپائیں
   document.body.style.display = "none";
 
+  const logoutButton =
+    document.getElementById("adminLogoutBtn");
+
+  if (logoutButton) {
+    logoutButton.addEventListener("click", async function () {
+
+      try {
+        logoutButton.disabled = true;
+        logoutButton.textContent = "لاگ آؤٹ ہو رہا ہے...";
+
+        await window.ShopApp.auth.signOut();
+
+        window.location.replace("admin-login.html");
+
+      } catch (error) {
+        console.error("Logout error:", error);
+
+        showAdminMessage("لاگ آؤٹ نہیں ہو سکا۔");
+
+        logoutButton.disabled = false;
+        logoutButton.textContent = "Logout";
+      }
+    });
+  }
+
   try {
-
-    // Firebase مکمل لوڈ ہونے کا انتظار
-    const connected = await window.ShopApp.initFirebase();
-
-    if (!connected) {
-      throw new Error("Firebase connection failed");
-    }
+    await window.ShopApp.initFirebase();
 
     const auth = window.ShopApp.auth;
     const db = window.ShopApp.db;
@@ -24,7 +44,7 @@ document.addEventListener("DOMContentLoaded", async function () {
       throw new Error("Firebase services unavailable");
     }
 
-    // لاگ اِن اور ایڈمن کی اجازت چیک کریں
+    // لاگ ان کی حالت چیک کریں
     auth.onAuthStateChanged(async function (user) {
 
       if (!user) {
@@ -33,18 +53,17 @@ document.addEventListener("DOMContentLoaded", async function () {
       }
 
       try {
-
-        // نیا TikTok Admin Collection
+        // منظور شدہ ایڈمن کی تصدیق
         const adminDoc = await db
           .collection("tiktokAdmins")
           .doc(user.uid)
           .get();
 
-        if (!adminDoc.exists ||
-            adminDoc.data().active !== true) {
-
+        if (
+          !adminDoc.exists ||
+          adminDoc.data().active !== true
+        ) {
           await auth.signOut();
-
           window.location.replace("admin-login.html");
           return;
         }
@@ -57,7 +76,6 @@ document.addEventListener("DOMContentLoaded", async function () {
         );
 
       } catch (error) {
-
         console.error("Admin verification error:", error);
 
         document.body.style.display = "none";
@@ -65,45 +83,10 @@ document.addEventListener("DOMContentLoaded", async function () {
         showAdminMessage(
           "ایڈمن کی اجازت چیک نہیں ہو سکی۔"
         );
-
       }
-
     });
 
-    // Logout Button
-    const logoutButton =
-      document.getElementById("adminLogoutBtn");
-
-    if (logoutButton) {
-
-      logoutButton.addEventListener("click", async function () {
-
-        try {
-
-          logoutButton.disabled = true;
-          logoutButton.textContent = "لاگ آؤٹ ہو رہا ہے...";
-
-          await auth.signOut();
-
-          window.location.replace("admin-login.html");
-
-        } catch (error) {
-
-          console.error("Logout error:", error);
-
-          showAdminMessage("لاگ آؤٹ نہیں ہو سکا۔");
-
-          logoutButton.disabled = false;
-          logoutButton.textContent = "Logout";
-
-        }
-
-      });
-
-    }
-
   } catch (error) {
-
     console.error("Firebase initialization error:", error);
 
     document.body.style.display = "none";
@@ -111,21 +94,17 @@ document.addEventListener("DOMContentLoaded", async function () {
     showAdminMessage(
       "Firebase کنکشن قائم نہیں ہو سکا۔"
     );
-
   }
-
 });
 
 // ایڈمن پیغام
 function showAdminMessage(message) {
-
   const element =
     document.getElementById("adminMessage");
 
   if (element) {
     element.textContent = message;
   }
-
 }
 
-console.log("JANJUA TIKTOK SHOP Admin Dashboard Security Ready");
+console.log("Admin Dashboard Security Ready");

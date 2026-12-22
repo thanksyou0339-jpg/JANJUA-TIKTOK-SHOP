@@ -1,4 +1,3 @@
-
 /* =========================================
    JANJUA TIKTOK SHOP
    Shop Settings Management
@@ -53,7 +52,7 @@ document.addEventListener("DOMContentLoaded", async function () {
       showMessage("سیٹنگز لوڈ ہو رہی ہیں...");
 
       const doc = await db
-        .collection("shopSettings")
+        .collection("tiktokShopSettings")
         .doc("main")
         .get();
 
@@ -101,7 +100,6 @@ document.addEventListener("DOMContentLoaded", async function () {
         "سیٹنگز لوڈ نہیں ہوسکیں۔ Firebase Rules چیک کریں۔",
         true
       );
-
     }
   }
 
@@ -159,14 +157,17 @@ document.addEventListener("DOMContentLoaded", async function () {
           "_"
         );
 
+        // الگ TikTok Shop Storage فولڈر
         const filePath =
-          "shop-logo/" + Date.now() + "_" + safeName;
+          "tiktok-shop-logo/" + Date.now() + "_" + safeName;
 
         const fileRef = storage
           .ref()
           .child(filePath);
 
-        await fileRef.put(logoFile);
+        await fileRef.put(logoFile, {
+          contentType: logoFile.type
+        });
 
         logoUrl = await fileRef.getDownloadURL();
       }
@@ -188,14 +189,20 @@ document.addEventListener("DOMContentLoaded", async function () {
         showProductPrice: showProductPrice.checked,
 
         updatedAt:
-          firebase.firestore.FieldValue.serverTimestamp()
+          window.firebaseApp.firestore.FieldValue.serverTimestamp()
       };
 
-      await db.collection("shopSettings")
+      // نئی TikTok Shop Settings collection
+      await db.collection("tiktokShopSettings")
         .doc("main")
         .set(settings, { merge: true });
 
       currentLogoUrl = logoUrl;
+
+      if (logoUrl && logoPreview) {
+        logoPreview.src = logoUrl;
+        logoPreview.style.display = "block";
+      }
 
       showMessage(
         "شاپ کی سیٹنگز کامیابی سے محفوظ ہوگئیں۔"
@@ -227,9 +234,9 @@ document.addEventListener("DOMContentLoaded", async function () {
       await window.firebaseReady;
     }
 
-    auth = window.firebaseAuth;
-    db = window.firebaseDB;
-    storage = window.firebaseStorage;
+    auth = window.ShopApp?.auth || window.firebaseAuth;
+    db = window.ShopApp?.db || window.firebaseDB;
+    storage = window.ShopApp?.storage || window.firebaseStorage;
 
     if (!auth || !db || !storage) {
       showMessage("Firebase کنکشن دستیاب نہیں۔", true);
@@ -246,8 +253,9 @@ document.addEventListener("DOMContentLoaded", async function () {
 
       try {
 
+        // نئی TikTok Admin collection
         const adminDoc = await db
-          .collection("admins")
+          .collection("tiktokAdmins")
           .doc(user.uid)
           .get();
 
@@ -272,7 +280,6 @@ document.addEventListener("DOMContentLoaded", async function () {
           "ایڈمن کی تصدیق نہیں ہوسکی۔",
           true
         );
-
       }
     });
 
@@ -318,9 +325,8 @@ document.addEventListener("DOMContentLoaded", async function () {
       "Firebase کنکشن قائم نہیں ہوسکا۔",
       true
     );
-
   }
 
 });
 
-console.log("Shop Settings Management Ready");
+console.log("TikTok Shop Settings Management Ready");l

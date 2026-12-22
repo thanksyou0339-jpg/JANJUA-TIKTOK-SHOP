@@ -1,1 +1,70 @@
 
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101827">
+  <title>ایڈمن لاگ اِن</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="main-header">
+    <div>
+      <h2 id="shopTitle">ایڈمن لاگ اِن</h2>
+      <p>صرف مجاز ایڈمن کے لیے</p>
+    </div>
+    <a href="index.html">ہوم</a>
+  </header>
+
+  <main class="page-container">
+
+    <section class="login-section">
+
+      <h1>ایڈمن اکاؤنٹ میں داخل ہوں</h1>
+
+      <form id="adminLoginForm">
+
+        <label for="adminEmail">ایڈمن ای میل</label>
+        <input
+          type="email"
+          id="adminEmail"
+          name="email"
+          placeholder="اپنی ای میل لکھیں"
+          autocomplete="username"
+          required>
+
+        <label for="adminPassword">پاس ورڈ</label>
+        <input
+          type="password"
+          id="adminPassword"
+          name="password"
+          placeholder="اپنا پاس ورڈ لکھیں"
+          autocomplete="current-password"
+          required>
+
+        <button type="submit" id="adminLoginBtn">
+          لاگ اِن کریں
+        </button>
+
+        <p id="loginMessage" role="status"></p>
+
+      </form>
+
+      <a href="index.html">واپس ہوم پیج پر جائیں</a>
+
+    </section>
+
+  </main>
+
+  <footer>
+    <p id="footerShopTitle">آن لائن شاپنگ</p>
+  </footer>
+
+  <script src="firebase-config.js"></script>
+  <script src="admin-auth.js"></script>
+
+</body>
+</html>
+
